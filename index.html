@@ -1,0 +1,2763 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OPERASYON: UKRAYNA CEPHESİ - FPV Sürü İHA Komuta ve Doğrusal Olmayan Kontrol Sistemi</title>
+    <meta name="description" content="2D Taktiksel Muharebe Alanı Simülatörü ve FPV Kamikaze Sürü İHA Doğrusal Olmayan Kayan Kipli Kontrol (SMC) & APF Sistemi" />
+    <meta property="og:title" content="OPERASYON: UKRAYNA CEPHESİ - FPV Sürü İHA Komuta ve Doğrusal Olmayan Kontrol Sistemi" />
+    <meta property="og:description" content="2D Taktiksel Muharebe Alanı Simülatörü ve FPV Kamikaze Sürü İHA Doğrusal Olmayan Kayan Kipli Kontrol (SMC) & APF Sistemi" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg-mud: #0d120e;
+        --hud-glass: rgba(10, 16, 20, 0.88);
+        --hud-border: rgba(0, 240, 255, 0.3);
+        --hud-border-crimson: rgba(255, 42, 95, 0.4);
+        --cyan-neon: #00f0ff;
+        --green-neon: #00ff88;
+        --amber-neon: #ffb700;
+        --crimson-neon: #ff2a5f;
+        --purple-neon: #c040ff;
+        --text-bright: #f1f5f9;
+        --text-dim: #94a3b8;
+        --font-tactical: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+      }
+
+      html, body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background-color: var(--bg-mud);
+        color: var(--text-bright);
+        font-family: var(--font-tactical);
+        font-size: 13px;
+      }
+
+      #game-container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ================= TOP-DOWN CANVAS ================= */
+      #battlefield-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        background: #0d120e;
+      }
+
+      /* ================= MISSION BRIEFING OVERLAY ================= */
+      #briefing-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(10, 20, 15, 0.95) 0%, rgba(4, 8, 6, 0.99) 100%);
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        transition: opacity 0.4s ease, visibility 0.4s ease;
+      }
+
+      #briefing-overlay.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      #briefing-overlay.hidden .blinking-cursor {
+        animation: none;
+      }
+
+      .crt-terminal {
+        position: relative;
+        width: 100%;
+        max-width: 680px;
+        background: rgba(8, 14, 10, 0.95);
+        border: 2px solid var(--green-neon);
+        box-shadow: 0 0 40px rgba(0, 255, 136, 0.25), inset 0 0 30px rgba(0, 255, 136, 0.08);
+        border-radius: 6px;
+        padding: 28px;
+        overflow: hidden;
+      }
+
+      /* Scanline CRT FX */
+      .crt-terminal::before {
+        content: " ";
+        display: block;
+        position: absolute;
+        top: 0; left: 0; bottom: 0; right: 0;
+        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+        background-size: 100% 4px;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.8;
+      }
+
+      .terminal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(0, 255, 136, 0.3);
+        padding-bottom: 12px;
+        margin-bottom: 20px;
+      }
+
+      .terminal-stamp {
+        background: rgba(255, 42, 95, 0.2);
+        color: var(--crimson-neon);
+        border: 1px solid var(--crimson-neon);
+        padding: 4px 10px;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 2px;
+        border-radius: 3px;
+      }
+
+      .terminal-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        line-height: 1.6;
+        font-size: 13px;
+        color: #d1fae5;
+        min-height: 170px;
+      }
+
+      .terminal-line {
+        display: flex;
+        gap: 8px;
+      }
+
+      .prompt-arrow {
+        color: var(--green-neon);
+        font-weight: 800;
+      }
+
+      .highlight-target {
+        color: var(--amber-neon);
+        font-weight: 700;
+      }
+
+      .highlight-swarm {
+        color: var(--cyan-neon);
+        font-weight: 700;
+      }
+
+      .blinking-cursor {
+        color: var(--green-neon);
+        font-weight: 800;
+        animation: blinkCursor 0.8s infinite;
+      }
+
+      @keyframes blinkCursor {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+
+      .btn-start-mission {
+        width: 100%;
+        margin-top: 24px;
+        background: rgba(0, 255, 136, 0.15);
+        border: 2px solid var(--green-neon);
+        color: var(--green-neon);
+        padding: 14px 20px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        text-shadow: 0 0 10px rgba(0, 255, 136, 0.6);
+      }
+
+      .btn-start-mission:hover {
+        background: var(--green-neon);
+        color: #050a07;
+        box-shadow: 0 0 25px rgba(0, 255, 136, 0.7);
+        transform: translateY(-1px);
+      }
+
+      /* ================= TOP-LEFT TACTICAL HUD ================= */
+      #hud-topleft {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        background: rgba(10, 16, 20, 0.92);
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        padding: 10px 14px;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      }
+
+      .hud-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hud-badge {
+        background: rgba(0, 240, 255, 0.15);
+        color: var(--cyan-neon);
+        border: 1px solid var(--cyan-neon);
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 800;
+      }
+
+      .hud-commander {
+        font-size: 12px;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: 0.5px;
+      }
+
+      .hud-subrow {
+        font-size: 10px;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hud-stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .hud-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green-neon);
+        box-shadow: 0 0 8px var(--green-neon);
+      }
+
+      .hud-btn-toggle-telemetry {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--text-bright);
+        padding: 3px 8px;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 3px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.2s ease;
+      }
+
+      .hud-btn-toggle-telemetry:hover {
+        background: rgba(0, 240, 255, 0.2);
+        border-color: var(--cyan-neon);
+        color: #fff;
+      }
+
+      /* ================= TOP-RIGHT COMBAT STATUS ================= */
+      #hud-topright {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        background: rgba(10, 16, 20, 0.92);
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        padding: 8px 14px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .target-hp-box {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .hp-bar-bg {
+        width: 140px;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .hp-bar-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #ff2a5f 0%, #ffb700 70%, #00ff88 100%);
+        transition: width 0.3s ease;
+      }
+
+      /* ================= COLLAPSIBLE NONLINEAR CONTROL LAB DRAWER ================= */
+      #telemetry-drawer {
+        position: absolute;
+        top: 78px;
+        left: 14px;
+        width: 344px;
+        max-height: calc(100vh - 160px);
+        overflow-y: auto;
+        background: rgba(8, 14, 22, 0.94);
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        padding: 10px 12px;
+        z-index: 15;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: transform 0.25s ease, opacity 0.25s ease;
+        transform-origin: top left;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      }
+
+      #telemetry-drawer.collapsed {
+        transform: scale(0.95) translateY(-10px);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .lab-metrics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+
+      .lab-metric-card {
+        background: rgba(3, 8, 14, 0.85);
+        border: 1px solid rgba(0, 240, 255, 0.18);
+        border-radius: 4px;
+        padding: 4px 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .lab-metric-label {
+        font-size: 8.5px;
+        color: var(--text-dim);
+        font-weight: 700;
+        letter-spacing: 0.4px;
+      }
+
+      .lab-metric-val {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--cyan-neon);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lyap-badge {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        border: 1px solid rgba(0, 255, 136, 0.4);
+        background: rgba(0, 255, 136, 0.12);
+        color: var(--green-neon);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lyap-badge.violated {
+        border-color: rgba(255, 42, 95, 0.65);
+        background: rgba(255, 42, 95, 0.18);
+        color: #ff6b8f;
+      }
+
+      .mini-chart-box {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .mini-chart-title {
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--cyan-neon);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .mini-chart-canvas {
+        width: 100%;
+        height: 46px;
+        background: rgba(3, 7, 12, 0.92);
+        border: 1px solid rgba(0, 240, 255, 0.15);
+        border-radius: 3px;
+      }
+
+      .phase-portrait-canvas {
+        width: 100%;
+        height: 118px;
+        background: rgba(3, 7, 12, 0.95);
+        border: 1px solid rgba(0, 255, 136, 0.25);
+        border-radius: 3px;
+      }
+
+      .lab-sliders-panel {
+        border-top: 1px solid rgba(0, 240, 255, 0.2);
+        padding-top: 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .lab-slider-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 9.5px;
+      }
+
+      .lab-slider-row label {
+        color: var(--text-bright);
+        font-weight: 700;
+        min-width: 108px;
+      }
+
+      .lab-slider-row input[type="range"] {
+        flex: 1;
+        height: 4px;
+        accent-color: var(--cyan-neon);
+        cursor: pointer;
+      }
+
+      .lab-slider-val {
+        min-width: 36px;
+        text-align: right;
+        color: var(--amber-neon);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lab-toggles-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-top: 2px;
+      }
+
+      .lab-mini-btn {
+        background: rgba(16, 26, 36, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: var(--text-dim);
+        padding: 4px 6px;
+        border-radius: 3px;
+        font-family: inherit;
+        font-size: 9px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.15s ease;
+      }
+
+      .lab-mini-btn.active {
+        background: rgba(0, 255, 136, 0.16);
+        border-color: var(--green-neon);
+        color: var(--green-neon);
+      }
+
+      .lab-mini-btn:hover {
+        border-color: var(--cyan-neon);
+        color: #fff;
+      }
+
+      /* ================= BOTTOM CONTROL DOCK ================= */
+      #hud-bottom-dock {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(10, 16, 20, 0.93);
+        border: 1px solid var(--hud-border);
+        border-radius: 8px;
+        padding: 8px 14px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        max-width: calc(100vw - 24px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+      }
+
+      .dock-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dock-label {
+        font-size: 9px;
+        color: var(--text-dim);
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-right: 2px;
+      }
+
+      .dock-btn {
+        background: rgba(16, 26, 36, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--text-dim);
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.15s ease;
+      }
+
+      .dock-btn:hover {
+        background: rgba(0, 240, 255, 0.15);
+        border-color: var(--cyan-neon);
+        color: #ffffff;
+      }
+
+      .dock-btn.active {
+        background: rgba(0, 240, 255, 0.25);
+        border-color: var(--cyan-neon);
+        color: var(--cyan-neon);
+        box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+      }
+
+      .dock-btn.amber.active {
+        background: rgba(255, 183, 0, 0.25);
+        border-color: var(--amber-neon);
+        color: var(--amber-neon);
+        box-shadow: 0 0 10px rgba(255, 183, 0, 0.3);
+      }
+
+      /* BIG RED STRIKE BUTTON */
+      .btn-kamikaze-strike {
+        background: linear-gradient(180deg, #ff2a5f 0%, #b80935 100%);
+        border: 1px solid #ff7597;
+        color: #ffffff;
+        padding: 8px 18px;
+        border-radius: 5px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 0 20px rgba(255, 42, 95, 0.5);
+        transition: all 0.2s ease;
+        animation: pulseStrike 2s infinite;
+      }
+
+      .btn-kamikaze-strike:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 30px rgba(255, 42, 95, 0.8);
+      }
+
+      .btn-kamikaze-strike:active {
+        transform: scale(0.96);
+      }
+
+      @keyframes pulseStrike {
+        0%, 100% { box-shadow: 0 0 15px rgba(255, 42, 95, 0.4); }
+        50% { box-shadow: 0 0 28px rgba(255, 42, 95, 0.85); }
+      }
+
+      .wind-slider {
+        -webkit-appearance: none;
+        width: 70px;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 2px;
+        outline: none;
+      }
+
+      .wind-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--cyan-neon);
+        cursor: pointer;
+      }
+
+      /* ================= VICTORY / DEFEAT MODAL ================= */
+      #victory-banner {
+        position: absolute;
+        top: 25%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(6, 12, 10, 0.95);
+        border: 2px solid var(--green-neon);
+        box-shadow: 0 0 50px rgba(0, 255, 136, 0.4);
+        padding: 22px 34px;
+        border-radius: 8px;
+        z-index: 50;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        text-align: center;
+      }
+
+      #victory-banner.active {
+        display: flex;
+        animation: popIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      }
+
+      @keyframes popIn {
+        from { transform: translate(-50%, -60%) scale(0.8); opacity: 0; }
+        to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      }
+
+      .victory-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--green-neon);
+        letter-spacing: 2px;
+        text-shadow: 0 0 15px var(--green-neon);
+      }
+
+      /* ================= RESPONSIVE MOBILE HUD ================= */
+      @media (max-width: 768px) {
+        #hud-topleft {
+          top: 8px;
+          left: 8px;
+          right: 8px;
+          padding: 7px 10px;
+        }
+        .hud-commander {
+          font-size: 11px;
+        }
+        .hud-subrow {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        #hud-topright {
+          top: 88px;
+          left: 8px;
+          right: 8px;
+          padding: 6px 10px;
+          gap: 8px;
+          justify-content: space-between;
+          flex-wrap: wrap;
+        }
+        .hp-bar-bg {
+          width: 112px;
+        }
+        #telemetry-drawer {
+          top: 146px;
+          left: 8px;
+          right: 8px;
+          width: auto;
+          max-height: calc(100vh - 285px);
+        }
+        #hud-bottom-dock {
+          bottom: 8px;
+          width: calc(100vw - 16px);
+          padding: 6px 8px;
+          gap: 6px;
+        }
+        .dock-btn {
+          padding: 5px 7px;
+          font-size: 9px;
+        }
+        .btn-kamikaze-strike {
+          padding: 7px 12px;
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-container">
+      <!-- 2D Canvas Battlefield -->
+      <canvas id="battlefield-canvas"></canvas>
+
+      <!-- 1. MISSION BRIEFING OVERLAY -->
+      <div id="briefing-overlay">
+        <div class="crt-terminal">
+          <div class="terminal-header">
+            <span style="font-weight: 800; color: var(--green-neon); letter-spacing: 1px;">
+              // UKRAYNA CEPHESI HAREKAT MERKEZI
+            </span>
+            <span class="terminal-stamp">GIZLI / COK IVEDI</span>
+          </div>
+          <div class="terminal-body" id="briefing-typewriter">
+            <div class="terminal-line">
+              <span class="prompt-arrow">&gt;</span>
+              <span id="typewriter-line" style="color:#ffffff; font-weight:800; font-size:14px; text-shadow:0 0 8px rgba(0,255,136,0.6);"></span><span class="blinking-cursor">_</span>
+            </div>
+            <div class="terminal-line" style="margin-top:10px;">
+              <span class="prompt-arrow">&gt;</span>
+              <span>GÖREV BÖLGESİ: <strong>DOĞU CEPHESİ - ÇAMURLU SİPER HATTI (SEKTÖR 7)</strong></span>
+            </div>
+            <div class="terminal-line">
+              <span class="prompt-arrow">&gt;</span>
+              <span>HEDEF: <span class="highlight-target">DÜŞMAN T-90 MUHAREBE TANKINI</span> VE <span style="color:var(--crimson-neon); font-weight:700;">SAM HAVA SAVUNMA BATARYASINI</span> İMHA EDİN.</span>
+            </div>
+            <div class="terminal-line">
+              <span class="prompt-arrow">&gt;</span>
+              <span>SÜRÜ GÜCÜ: <span class="highlight-swarm">8x FPV KAMİKAZE DRONE</span> (NONLINEAR SMC GÜRBÜZ KONTROL PROTOKOLÜ AKTİF).</span>
+            </div>
+            <div class="terminal-line">
+              <span class="prompt-arrow">&gt;</span>
+              <span style="font-size:11px; color:var(--text-dim);">NOT: Karıştırıcı (EW Jammer) alanında SMC gürbüz kalırken klasik PD kontrolcü savrulacaktır. Haritaya sol tıklayarak hedef atayabilir veya doğrudan kamikaze dalışına geçebilirsiniz.</span>
+            </div>
+          </div>
+          <button id="btn-start-mission" data-start="true" class="btn-start-mission">
+            [ OPERASYONU BAŞLAT ]
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. TOP-LEFT TACTICAL HUD -->
+      <div id="hud-topleft">
+        <div class="hud-title-row">
+          <span class="hud-badge">UKR-FPV</span>
+          <span class="hud-commander">KOMUTAN: DOÇ. DR. AYTAÇ ALTAN</span>
+        </div>
+        <div class="hud-subrow">
+          <span class="hud-stat-pill">
+            <span class="hud-dot"></span>
+            <span id="hud-engine-status" style="color:var(--green-neon); font-weight:700;">SMC: AKTİF (GÜRBÜZ)</span>
+          </span>
+          <span>FPS: <strong id="hud-fps" style="color:var(--cyan-neon);">60</strong></span>
+          <span>HATA: <strong id="hud-error" style="color:var(--cyan-neon); font-variant-numeric:tabular-nums;">0.32 m</strong></span>
+          <button id="btn-toggle-telemetry" class="hud-btn-toggle-telemetry" aria-expanded="false" title="Doğrusal olmayan kontrol analiz laboratuvarını aç/kapat">
+            📊 ANALİZ LAB
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. TOP-RIGHT COMBAT STATUS -->
+      <div id="hud-topright">
+        <div class="target-hp-box">
+          <div style="font-size:10px; color:var(--amber-neon); font-weight:700; display:flex; justify-content:space-between; gap:8px;">
+            <span>DÜŞMAN TANKI ZIRHI</span>
+            <span id="tank-hp-text">100%</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="tank-hp-bar" class="hp-bar-fill"></div>
+          </div>
+        </div>
+        <a id="btn-download-ieee-pdf" href="/IEEE_EEM453_AlTekreeti_SMC_Paper.pdf" target="_blank" download="IEEE_EEM453_AlTekreeti_SMC_Paper.pdf" class="dock-btn" style="text-decoration:none; color:var(--cyan-neon); border-color:var(--cyan-neon); font-size:10px; font-weight:700; cursor:pointer;" title="IEEE A4 Formatlı Bilimsel Bildiriyi İndir">
+          📄 IEEE BİLDİRİ (PDF)
+        </a>
+        <button id="btn-audio-toggle" class="dock-btn" title="Ses Aç / Kapa">
+          🔊 SES
+        </button>
+      </div>
+
+      <!-- 4. COLLAPSIBLE NONLINEAR CONTROL LAB DRAWER -->
+      <div id="telemetry-drawer" class="collapsed">
+        <div style="font-size:10px; font-weight:800; color:#fff; border-bottom:1px solid rgba(0,240,255,0.2); padding-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+          <span>DOĞRUSAL OLMAYAN KONTROL LAB</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button id="btn-reset-metrics" class="lab-mini-btn" style="padding:2px 6px;" title="IAE, ISE, I_chat ve Faz Yörüngesini sıfırla">SIFIRLA</button>
+            <button id="btn-reset-params" class="lab-mini-btn" style="padding:2px 6px;" title="λ, K_smc, φ değerlerini varsayılana döndür">VARSAYILAN</button>
+          </div>
+        </div>
+
+        <!-- Lyapunov Reaching Condition Badge -->
+        <div id="lyap-stability-badge" class="lyap-badge">
+          <span id="lyap-status-text">LYAPUNOV: KARARLI (V̇ &lt; 0)</span>
+          <span id="lyap-vdot-val">V̇ = -0.0</span>
+        </div>
+
+        <!-- Quantitative Nonlinear Metrics -->
+        <div class="lab-metrics-grid">
+          <div class="lab-metric-card">
+            <span class="lab-metric-label">IAE / ISE (m·s / m²·s)</span>
+            <span class="lab-metric-val" id="metric-iae-ise">0.00 / 0.00</span>
+          </div>
+          <div class="lab-metric-card">
+            <span class="lab-metric-label">CHATTERING (I_chat)</span>
+            <span class="lab-metric-val" id="metric-chatter" style="color:var(--amber-neon);">0.000</span>
+          </div>
+          <div class="lab-metric-card">
+            <span class="lab-metric-label">NDO ||d̂|| / ||d||</span>
+            <span class="lab-metric-val" id="metric-ndo" style="color:var(--purple-neon);">0.0 / 0.0</span>
+          </div>
+          <div class="lab-metric-card">
+            <span class="lab-metric-label">KAYMA YÜZEYİ ||s||</span>
+            <span class="lab-metric-val" id="metric-surf" style="color:var(--green-neon);">0.00</span>
+          </div>
+        </div>
+
+        <!-- Live Phase Portrait (e_x vs de_x) -->
+        <div class="mini-chart-box">
+          <div class="mini-chart-title">
+            <span style="color:var(--green-neon);">FAZ PORTRESİ (eₓ vs ėₓ)</span>
+            <span style="color:var(--text-dim);">s = ė + λe = 0</span>
+          </div>
+          <canvas id="drawer-chart-phase" class="phase-portrait-canvas" width="320" height="118"></canvas>
+        </div>
+
+        <!-- Chart 1: Lyapunov & Error -->
+        <div class="mini-chart-box">
+          <div class="mini-chart-title">
+            <span>Lyapunov V(t) &amp; ||e(t)|| (m)</span>
+            <span style="color:var(--amber-neon)">Sarı: V(t) · Siyan: ||e||</span>
+          </div>
+          <canvas id="drawer-chart-lyap" class="mini-chart-canvas" width="320" height="46"></canvas>
+        </div>
+
+        <!-- Chart 2: Sliding Surface -->
+        <div class="mini-chart-box">
+          <div class="mini-chart-title">
+            <span>Kayan Yüzey s(t) = ė + λ·e + γ·L·e</span>
+            <span style="color:var(--green-neon)">sx / sy</span>
+          </div>
+          <canvas id="drawer-chart-surf" class="mini-chart-canvas" width="320" height="46"></canvas>
+        </div>
+
+        <!-- Chart 3: Control Effort & NDO -->
+        <div class="mini-chart-box">
+          <div class="mini-chart-title">
+            <span>Kontrol ||u(t)|| &amp; NDO ||d̂(t)||</span>
+            <span style="color:var(--crimson-neon)">Umax=350</span>
+          </div>
+          <canvas id="drawer-chart-eff" class="mini-chart-canvas" width="320" height="46"></canvas>
+        </div>
+
+        <!-- Nonlinear Parametric Sliders & Toggles -->
+        <div class="lab-sliders-panel">
+          <div class="lab-slider-row">
+            <label for="slider-lambda">λ (Kayma Eğimi)</label>
+            <input id="slider-lambda" type="range" min="0.5" max="4.0" step="0.1" value="2.0" />
+            <span id="val-lambda" class="lab-slider-val">2.0</span>
+          </div>
+          <div class="lab-slider-row">
+            <label for="slider-ksmc">K_smc (Kazanç)</label>
+            <input id="slider-ksmc" type="range" min="20" max="260" step="5" value="170" />
+            <span id="val-ksmc" class="lab-slider-val">170</span>
+          </div>
+          <div class="lab-slider-row">
+            <label for="slider-phi">φ (Sınır Tabakası)</label>
+            <input id="slider-phi" type="range" min="2" max="40" step="1" value="18" />
+            <span id="val-phi" class="lab-slider-val">18</span>
+          </div>
+          <div class="lab-toggles-grid">
+            <button id="btn-toggle-consensus" class="lab-mini-btn active" title="Laplacian komşu konsensüs terimi (γ ∑ a_ij (e_i - e_j))">KONSENSÜS (γ): AÇIK</button>
+            <button id="btn-toggle-vortex" class="lab-mini-btn active" title="SAM radar teğetsel girdap matrisi (κ_tan = 0.25)">SAM GİRDABI: AÇIK</button>
+            <button id="btn-toggle-ndo" class="lab-mini-btn active" title="Doğrusal Olmayan Bozucu Gözlemci (NDO)">NDO GÖZLEMCİ: AÇIK</button>
+            <button id="btn-toggle-vectors" class="lab-mini-btn" title="Harita üzerinde APF, Girdap ve NDO kuvvet oklarını çiz">APF VEKTÖRLER: KAPALI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. BOTTOM CONTROL DOCK -->
+      <div id="hud-bottom-dock">
+        <!-- Formations -->
+        <div class="dock-group">
+          <span class="dock-label">FORMASYON:</span>
+          <button id="btn-f-v" class="dock-btn active" title="[1] V-Taarruz">[1] V-TAARRUZ</button>
+          <button id="btn-f-circle" class="dock-btn" title="[2] Çember Kuşatma">[2] KUŞATMA</button>
+          <button id="btn-f-escort" class="dock-btn" title="[3] Yan Kalkan">[3] YAN KALKAN</button>
+        </div>
+
+        <!-- Controller -->
+        <div class="dock-group">
+          <span class="dock-label">BEYİN:</span>
+          <button id="btn-c-smc" class="dock-btn active" title="1. Derece Nonlinear SMC">1. SMC</button>
+          <button id="btn-c-sta" class="dock-btn" title="2. Derece Süper-Burulma (Super-Twisting) SMC">2. STA-SMC</button>
+          <button id="btn-c-pd" class="dock-btn" title="Zayıf Klasik Doğrusal PD">KLASİK PD</button>
+        </div>
+
+        <!-- Chattering -->
+        <div class="dock-group">
+          <span class="dock-label">CHATTER:</span>
+          <button id="btn-smooth-toggle" class="dock-btn active" title="tanh(s/phi) sınır katmanı vs sert sign(s)">tanh (YUMUŞAK)</button>
+        </div>
+
+        <!-- Wind -->
+        <div class="dock-group">
+          <span class="dock-label">RÜZGAR:</span>
+          <input id="slider-wind-dock" type="range" class="wind-slider" min="0" max="10" step="0.5" value="4.0" />
+          <span id="wind-dock-val" style="font-size:10px; color:var(--cyan-neon); font-weight:700;">4.0</span>
+        </div>
+
+        <!-- Big Red Kamikaze Strike -->
+        <button id="btn-kamikaze" class="btn-kamikaze-strike" title="Tüm sürüyü doğrudan tanka dalışa geçir">
+          💥 KAMİKAZE TAARRUZU
+        </button>
+      </div>
+
+      <!-- VICTORY BANNER -->
+      <div id="victory-banner">
+        <div class="victory-title">[ HEDEF İMHA EDİLDİ ]</div>
+        <div style="font-size:12px; color:#e2e8f0;">
+          Düşman zırhlı muharebe tankı kamikaze FPV dronelar tarafından başarıyla vuruldu.
+        </div>
+        <button id="btn-respawn-target" class="btn-start-mission" style="margin-top:10px; padding:8px 24px;">
+          YENİ HEDEF ÇAĞIR
+        </button>
+      </div>
+    </div>
+
+    <!-- PURE VANILLA 2D GAME & NONLINEAR CONTROL ENGINE -->
+    <script type="module">
+      import { pdfBase64 } from './src/pdfData.ts';
+      import {
+        calculateConsensusCoupling,
+        calculateSlidingSurface,
+        calculateDragCompensation,
+        calculateSMC,
+        calculateSuperTwistingSMC,
+        updateNonlinearDisturbanceObserver,
+        calculatePD,
+        calculateAgentRepulsion,
+        calculateObstacleRepulsion,
+        calculateLyapunov,
+        calculateChatteringStep,
+      } from './src/control/smc.ts';
+
+      // --- AUDIO SYNTHESIS ENGINE (Pure Web Audio API) ---
+      class WarAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.droneDroneGain = null;
+        }
+
+        init() {
+          if (this.ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return !this.muted;
+        }
+
+        playClick() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.05);
+          gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.05);
+        }
+
+        playExplosion() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          // Deep booming low-frequency oscillator + noise burst
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(25, this.ctx.currentTime + 0.8);
+          gain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.8);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.8);
+        }
+
+        playLaunchAlert() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+          osc.frequency.setValueAtTime(660, this.ctx.currentTime + 0.1);
+          osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.2);
+          gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.35);
+        }
+      }
+
+      const audio = new WarAudio();
+
+      // --- VECTOR & TARGETING UTILITIES ---
+      const vecLen = (v) => Math.hypot(v.x, v.y);
+      const vecClamp = (v, maxLen) => {
+        const l = Math.hypot(v.x, v.y);
+        if (l > maxLen && l > 0) {
+          const f = maxLen / l;
+          return { x: v.x * f, y: v.y * f };
+        }
+        return { x: v.x, y: v.y };
+      };
+
+      function getNearestDrone(tank, drones) {
+        let nearestDist = Infinity;
+        let nearest = null;
+        for (let i = 0; i < drones.length; i++) {
+          const d = drones[i];
+          if (d.dead) continue;
+          const dist = Math.hypot(d.x - tank.x, d.y - tank.y);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearest = d;
+          }
+        }
+        return nearest;
+      }
+
+      // --- SIMULATION & GAME STATE ---
+      const DRONE_COUNT = 8;
+      const KP_PD = 3.6;
+      const KD_PD = 2.4;
+      const MAX_EFFORT = 350.0;
+      const MAX_SPEED = 230.0;
+      const STRIKE_SPEED = 320.0;
+      const DRAG = 0.0075;
+      const GAMMA_CONSENSUS = 0.45;
+      const R_COMM = 220.0;
+      const KAPPA_VORTEX = 0.25;
+
+      const state = {
+        time: 0,
+        running: false,
+        controller: 'smc', // 'smc' | 'sta' | 'pd'
+        smoothing: 'tanh', // 'tanh' | 'sign'
+        formation: 'v_assault', // 'v_assault' | 'circle' | 'escort'
+        strikeMode: false,
+        windIntensity: 4.0,
+        params: {
+          lambda: 2.0,
+          kSmc: 170.0,
+          phi: 18.0,
+          k1Sta: 26.0,
+          k2Sta: 140.0,
+        },
+        toggles: {
+          consensus: true,
+          vortex: true,
+          ndo: true,
+          showVectors: false,
+        },
+        tank: {
+          x: 600,
+          y: 400,
+          targetX: 600,
+          targetY: 400,
+          vx: 0,
+          vy: 0,
+          heading: 0,
+          turretAngle: 0,
+          hp: 100,
+          maxHp: 100,
+          destroyed: false,
+          patrolTimer: 0,
+        },
+        samTruck: {
+          xPct: 0.76,
+          yPct: 0.28,
+          radius: 110,
+          radarAngle: 0,
+          label: '9K330 TOR SAM BATARYASI',
+        },
+        ewTruck: {
+          xPct: 0.38,
+          yPct: 0.72,
+          radius: 120,
+          wavePulse: 0,
+          label: 'KRASUKHA-4 EW JAMMER',
+        },
+        drones: [],
+        particles: [],
+        scorchMarks: [],
+        terrainDetails: {
+          craters: [
+            { x: 380, y: 220, r: 35 },
+            { x: 780, y: 550, r: 42 },
+            { x: 260, y: 460, r: 28 },
+            { x: 920, y: 280, r: 30 },
+            { x: 540, y: 640, r: 38 },
+          ],
+          trenches: [
+            { x1: 150, y1: 320, x2: 420, y2: 360 },
+            { x1: 650, y1: 200, x2: 880, y2: 240 },
+            { x1: 450, y1: 580, x2: 740, y2: 620 },
+          ],
+        },
+        telemetry: {
+          maxPts: 80,
+          maxPhasePts: 95,
+          error: [],
+          lyap: [],
+          sx: [],
+          sy: [],
+          effort: [],
+          ndoHat: [],
+          phase: [], // { ex, dex }
+          avgError: 0,
+          iae: 0,
+          ise: 0,
+          chatterInst: 0,
+          chatterAvg: 0,
+          chatterSamples: 0,
+          ndoAvg: 0,
+          distAvg: 0,
+          sNormAvg: 0,
+          vDot: 0,
+          prevLyap: 0,
+          stepGraceTimer: 0,
+          stabilityOk: true,
+        },
+      };
+
+      // --- INITIALIZE AGENTS ---
+      function initGameAgents(w, h) {
+        state.tank.x = w * 0.52;
+        state.tank.y = h * 0.48;
+        state.tank.targetX = state.tank.x;
+        state.tank.targetY = state.tank.y;
+
+        state.drones = [];
+        for (let i = 0; i < DRONE_COUNT; i++) {
+          const ang = (i / DRONE_COUNT) * Math.PI * 2;
+          const dist = 100 + (i % 2) * 40;
+          state.drones.push({
+            id: i + 1,
+            x: state.tank.x + Math.cos(ang) * dist,
+            y: state.tank.y + Math.sin(ang) * dist,
+            vx: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 0.5) * 10,
+            heading: 0,
+            propellerSpin: Math.random() * Math.PI * 2,
+            trail: [],
+            isJammed: false,
+            dead: false,
+            respawnTimer: 0,
+            staZ: { x: 0, y: 0 },
+            obsZ: { x: 0, y: 0 },
+            dHat: { x: 0, y: 0 },
+            uPrev: { x: 0, y: 0 },
+            lastFRepAgent: { x: 0, y: 0 },
+            lastFRepSam: { x: 0, y: 0 },
+          });
+        }
+      }
+
+      // --- FORMATION OFFSETS ---
+      function getFormationOffset(index, formation, time) {
+        if (formation === 'v_assault') {
+          const row = Math.floor(index / 2) + 1;
+          const side = index % 2 === 0 ? -1 : 1;
+          return {
+            x: -row * 50,
+            y: side * row * 40,
+          };
+        } else if (formation === 'circle') {
+          const radius = 135;
+          const rot = time * 0.28 + (index / DRONE_COUNT) * Math.PI * 2;
+          return {
+            x: Math.cos(rot) * radius,
+            y: Math.sin(rot) * radius,
+          };
+        } else {
+          const isLeft = index < 4;
+          const rank = isLeft ? index : index - 4;
+          const flankDist = isLeft ? -85 : 85;
+          return {
+            x: (rank - 1.5) * 46,
+            y: flankDist,
+          };
+        }
+      }
+
+      // --- NONLINEAR CONTROL & APF STEP ---
+      function updatePhysics(dt) {
+        state.time += dt;
+        const canvas = document.getElementById('battlefield-canvas');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        const T = state.tank;
+        if (!T.destroyed) {
+          T.patrolTimer += dt;
+          if (T.patrolTimer > 5.0 && !state.strikeMode) {
+            T.patrolTimer = 0;
+            T.targetX = W * 0.35 + Math.random() * (W * 0.3);
+            T.targetY = H * 0.35 + Math.random() * (H * 0.3);
+          }
+
+          const tdx = T.targetX - T.x;
+          const tdy = T.targetY - T.y;
+          const tDist = Math.hypot(tdx, tdy);
+          if (tDist > 4) {
+            const tSpeed = Math.min(65, tDist * 2.2);
+            T.vx = (tdx / tDist) * tSpeed;
+            T.vy = (tdy / tDist) * tSpeed;
+            T.x += T.vx * dt;
+            T.y += T.vy * dt;
+            T.heading = Math.atan2(T.vy, T.vx);
+          } else {
+            T.vx = 0;
+            T.vy = 0;
+          }
+
+          const nearestDrone = getNearestDrone(T, state.drones);
+          if (nearestDrone) {
+            const wantAngle = Math.atan2(nearestDrone.y - T.y, nearestDrone.x - T.x);
+            let diff = wantAngle - T.turretAngle;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            T.turretAngle += diff * Math.min(1, dt * 6);
+          }
+        }
+
+        // Ambient Wind (multi-frequency harmonic)
+        const windScale = state.windIntensity * 12.0;
+        const windX = windScale * (Math.sin(1.8 * state.time) + 0.35 * Math.cos(2.7 * state.time));
+        const windY = windScale * (Math.cos(1.2 * state.time) - 0.35 * Math.sin(2.1 * state.time));
+
+        state.samTruck.radarAngle += 2.8 * dt;
+        state.ewTruck.wavePulse = (state.time * 40) % state.ewTruck.radius;
+
+        const samPos = {
+          x: state.samTruck.xPct * W,
+          y: state.samTruck.yPct * H,
+        };
+        const ewX = state.ewTruck.xPct * W;
+        const ewY = state.ewTruck.yPct * H;
+
+        // Precompute positions & errors for Laplacian consensus coupling
+        const positions = state.drones.map((d) => ({ x: d.x, y: d.y }));
+        const activeMask = state.drones.map((d) => !d.dead);
+        const errors = [];
+        const dErrors = [];
+
+        for (let idx = 0; idx < DRONE_COUNT; idx++) {
+          const d = state.drones[idx];
+          if (d.dead) {
+            errors.push({ x: 0, y: 0 });
+            dErrors.push({ x: 0, y: 0 });
+            continue;
+          }
+          let desX, desY, desVx, desVy;
+          if (state.strikeMode && !T.destroyed) {
+            desX = T.x;
+            desY = T.y;
+            desVx = T.vx;
+            desVy = T.vy;
+          } else {
+            const offset = getFormationOffset(idx, state.formation, state.time);
+            desX = T.x + offset.x;
+            desY = T.y + offset.y;
+            desVx = T.vx;
+            desVy = T.vy;
+          }
+          errors.push({ x: d.x - desX, y: d.y - desY });
+          dErrors.push({ x: d.vx - desVx, y: d.vy - desVy });
+        }
+
+        let totalErr = 0;
+        let totalLyap = 0;
+        let sumSx = 0;
+        let sumSy = 0;
+        let totalSNorm = 0;
+        let totalEff = 0;
+        let totalChat = 0;
+        let totalNdo = 0;
+        let totalDist = 0;
+        let sumEx = 0;
+        let sumDex = 0;
+        let activeDrones = 0;
+
+        const lambdaVal = state.params.lambda;
+        const kSmcVal = state.params.kSmc;
+        const phiVal = state.params.phi;
+        const k1Val = Math.max(8, Math.sqrt(kSmcVal) * 2.0);
+        const k2Val = Math.max(10, kSmcVal * 0.82);
+
+        state.drones.forEach((d, idx) => {
+          if (d.dead) {
+            d.respawnTimer -= dt;
+            if (d.respawnTimer <= 0) {
+              d.dead = false;
+              d.x = W * 0.1 + Math.random() * 50;
+              d.y = H * 0.1 + Math.random() * 50;
+              d.vx = 0;
+              d.vy = 0;
+              d.staZ = { x: 0, y: 0 };
+              d.obsZ = { x: 0, y: 0 };
+              d.dHat = { x: 0, y: 0 };
+              d.uPrev = { x: 0, y: 0 };
+              d.trail = [];
+            }
+            return;
+          }
+
+          activeDrones++;
+
+          const e = errors[idx];
+          const de = dErrors[idx];
+          const eNorm = Math.hypot(e.x, e.y);
+          totalErr += eNorm;
+          sumEx += e.x;
+          sumDex += de.x;
+
+          // Check Kamikaze collision with tank
+          if (state.strikeMode && !T.destroyed && Math.hypot(d.x - T.x, d.y - T.y) < 32) {
+            spawnExplosion(d.x, d.y, 1.4);
+            audio.playExplosion();
+            T.hp -= 25;
+            d.dead = true;
+            d.respawnTimer = 3.5;
+            updateTankHPUI();
+            if (T.hp <= 0) {
+              T.destroyed = true;
+              spawnExplosion(T.x, T.y, 2.5);
+              document.getElementById('victory-banner').classList.add('active');
+              document.body.dataset.state = 'gameover';
+            }
+            return;
+          }
+
+          // Sliding Surface s_i = de_i + lambda * e_i + consensus
+          const consensus = state.toggles.consensus
+            ? calculateConsensusCoupling(idx, positions, errors, activeMask, R_COMM, GAMMA_CONSENSUS)
+            : { x: 0, y: 0 };
+          const s = calculateSlidingSurface(e, de, lambdaVal, consensus);
+          sumSx += s.x;
+          sumSy += s.y;
+          totalSNorm += Math.hypot(s.x, s.y);
+
+          const V = calculateLyapunov(s, e, 0.08);
+          totalLyap += V;
+
+          // APF: Inter-agent repulsion
+          let fRepAgent = { x: 0, y: 0 };
+          for (let j = 0; j < DRONE_COUNT; j++) {
+            if (j === idx || state.drones[j].dead) continue;
+            const rep = calculateAgentRepulsion(d, state.drones[j], 65, 4200);
+            fRepAgent.x += rep.x;
+            fRepAgent.y += rep.y;
+          }
+          d.lastFRepAgent = fRepAgent;
+
+          // APF: SAM Radar Avoidance + Tangential Vortex Matrix
+          const kappa = state.toggles.vortex ? KAPPA_VORTEX : 0;
+          const fRepSam = calculateObstacleRepulsion(
+            d,
+            samPos,
+            state.samTruck.radius,
+            45,
+            16000,
+            kappa
+          );
+          d.lastFRepSam = fRepSam;
+
+          const fRepTotal = {
+            x: fRepAgent.x + fRepSam.x,
+            y: fRepAgent.y + fRepSam.y,
+          };
+
+          // EW Jammer Disturbance
+          const ewDist = Math.hypot(d.x - ewX, d.y - ewY);
+          let jamDx = 0;
+          let jamDy = 0;
+          if (ewDist < state.ewTruck.radius) {
+            d.isJammed = true;
+            const amp = 160 * (1 - ewDist / state.ewTruck.radius);
+            jamDx = amp * (Math.sin(10.2 * state.time + idx) + 0.7 * Math.cos(18.5 * state.time));
+            jamDy = amp * (Math.cos(8.6 * state.time + idx * 1.5) + 0.7 * Math.sin(19.2 * state.time));
+          } else {
+            d.isJammed = false;
+          }
+
+          const trueDistX = windX + jamDx;
+          const trueDistY = windY + jamDy;
+          totalDist += Math.hypot(trueDistX, trueDistY);
+
+          // Nonlinear Disturbance Observer (NDO)
+          const obsOut = updateNonlinearDisturbanceObserver(
+            { x: d.vx, y: d.vy },
+            d.uPrev,
+            fRepTotal,
+            DRAG,
+            d.obsZ,
+            dt,
+            4.5,
+            220
+          );
+          d.obsZ = obsOut.nextZObs;
+          d.dHat = state.toggles.ndo ? obsOut.dHat : { x: 0, y: 0 };
+          totalNdo += Math.hypot(d.dHat.x, d.dHat.y);
+
+          // Feedback Linearization Drag Compensation + Control Law
+          const dragComp = calculateDragCompensation({ x: d.vx, y: d.vy }, DRAG);
+          let u;
+          if (state.controller === 'smc') {
+            u = calculateSMC(
+              e,
+              de,
+              s,
+              lambdaVal,
+              kSmcVal,
+              phiVal,
+              state.smoothing,
+              MAX_EFFORT,
+              dragComp,
+              d.dHat
+            );
+          } else if (state.controller === 'sta') {
+            const sta = calculateSuperTwistingSMC(
+              de,
+              s,
+              d.staZ,
+              dt,
+              lambdaVal,
+              k1Val,
+              k2Val,
+              MAX_EFFORT,
+              dragComp,
+              d.dHat
+            );
+            u = sta.u;
+            d.staZ = sta.nextZ;
+          } else {
+            u = calculatePD(e, de, KP_PD, KD_PD, MAX_EFFORT);
+          }
+
+          const chatStep = calculateChatteringStep(u, d.uPrev, MAX_EFFORT);
+          totalChat += chatStep;
+          d.uPrev = u;
+          totalEff += Math.hypot(u.x, u.y);
+
+          // Acceleration
+          const speed = Math.hypot(d.vx, d.vy);
+          const dragX = -DRAG * speed * d.vx;
+          const dragY = -DRAG * speed * d.vy;
+
+          const ax = u.x + fRepTotal.x + trueDistX + dragX;
+          const ay = u.y + fRepTotal.y + trueDistY + dragY;
+
+          d.vx += ax * dt;
+          d.vy += ay * dt;
+
+          const maxV = state.strikeMode ? STRIKE_SPEED : MAX_SPEED;
+          const clampedV = vecClamp({ x: d.vx, y: d.vy }, maxV);
+          d.vx = clampedV.x;
+          d.vy = clampedV.y;
+
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+
+          if (speed > 1) {
+            d.heading = Math.atan2(d.vy, d.vx);
+          }
+          d.propellerSpin += 0.8;
+
+          d.trail.push({ x: d.x, y: d.y });
+          if (d.trail.length > 25) d.trail.shift();
+        });
+
+        // Particles update
+        for (let p = state.particles.length - 1; p >= 0; p--) {
+          const pt = state.particles[p];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= pt.decay * dt;
+          pt.r += pt.grow * dt;
+          if (pt.life <= 0) state.particles.splice(p, 1);
+        }
+
+        // Telemetry & Quantitative Performance Indices
+        const avgErrM = activeDrones > 0 ? (totalErr / activeDrones) / 15.0 : 0;
+        const avgLyap = activeDrones > 0 ? totalLyap / activeDrones : 0;
+        const avgNdo = activeDrones > 0 ? totalNdo / activeDrones : 0;
+        const avgDist = activeDrones > 0 ? totalDist / activeDrones : 0;
+        const avgChat = activeDrones > 0 ? totalChat / activeDrones : 0;
+        const avgSNorm = activeDrones > 0 ? totalSNorm / activeDrones : 0;
+        const repEx = activeDrones > 0 ? sumEx / activeDrones : 0;
+        const repDex = activeDrones > 0 ? sumDex / activeDrones : 0;
+
+        const hist = state.telemetry;
+        hist.avgError = avgErrM;
+        hist.iae += avgErrM * dt;
+        hist.ise += avgErrM * avgErrM * dt;
+        hist.chatterInst = avgChat;
+        hist.chatterSamples++;
+        hist.chatterAvg = hist.chatterAvg * 0.96 + avgChat * 0.04;
+        hist.ndoAvg = avgNdo;
+        hist.distAvg = avgDist;
+        hist.sNormAvg = avgSNorm;
+
+        // Smoothed Lyapunov derivative V_dot + gain reaching condition check
+        const rawVDot = dt > 0.001 ? (avgLyap - hist.prevLyap) / dt : 0;
+        hist.prevLyap = avgLyap;
+        hist.vDot = hist.vDot * 0.85 + rawVDot * 0.15;
+        if (hist.stepGraceTimer > 0) hist.stepGraceTimer = Math.max(0, hist.stepGraceTimer - dt);
+
+        const distBound = state.toggles.ndo ? Math.max(avgDist * 0.65, avgDist - avgNdo) : avgDist;
+        const gainOk =
+          state.controller === 'pd'
+            ? avgErrM < 2.2
+            : state.controller === 'sta'
+              ? k2Val >= distBound * 0.95
+              : kSmcVal >= distBound * 0.95;
+        const vDotOk = state.strikeMode || hist.stepGraceTimer > 0 || hist.vDot <= 180 || avgLyap < 400;
+        hist.stabilityOk = gainOk && vDotOk;
+
+        hist.error.push(avgErrM);
+        hist.lyap.push(avgLyap);
+        hist.sx.push(activeDrones > 0 ? sumSx / activeDrones : 0);
+        hist.sy.push(activeDrones > 0 ? sumSy / activeDrones : 0);
+        hist.effort.push(activeDrones > 0 ? totalEff / activeDrones : 0);
+        hist.ndoHat.push(avgNdo);
+        hist.phase.push({ ex: repEx, dex: repDex });
+
+        if (hist.error.length > hist.maxPts) {
+          hist.error.shift();
+          hist.lyap.shift();
+          hist.sx.shift();
+          hist.sy.shift();
+          hist.effort.shift();
+          hist.ndoHat.shift();
+        }
+        if (hist.phase.length > hist.maxPhasePts) {
+          hist.phase.shift();
+        }
+      }
+
+      // --- PROCEDURAL SPRITES & RENDERING ---
+      function spawnExplosion(x, y, scale = 1.0) {
+        state.scorchMarks.push({ x, y, r: 24 * scale, alpha: 0.9 });
+        if (state.scorchMarks.length > 10) state.scorchMarks.shift();
+
+        // 40 particles: fire + sparks + smoke
+        for (let i = 0; i < 40 * scale; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 180 * scale;
+          const isSmoke = Math.random() > 0.45;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            decay: isSmoke ? 0.9 + Math.random() * 0.7 : 1.8 + Math.random() * 1.5,
+            r: isSmoke ? 6 + Math.random() * 10 : 3 + Math.random() * 5,
+            grow: isSmoke ? 12 : -1,
+            isSmoke,
+            hue: isSmoke ? 0 : 25 + Math.random() * 30, // orange-yellow fire
+          });
+        }
+      }
+
+      let terrainCacheCanvas = null;
+      let terrainCacheW = 0;
+      let terrainCacheH = 0;
+      let terrainCacheScorchCount = -1;
+
+      function rebuildTerrainCache(W, H) {
+        if (!terrainCacheCanvas) {
+          terrainCacheCanvas = document.createElement('canvas');
+        }
+        terrainCacheCanvas.width = W;
+        terrainCacheCanvas.height = H;
+        const tCtx = terrainCacheCanvas.getContext('2d');
+
+        // Base warzone soil color
+        tCtx.fillStyle = '#0f1610';
+        tCtx.fillRect(0, 0, W, H);
+
+        // Ground mud texture mottling
+        tCtx.fillStyle = 'rgba(28, 38, 25, 0.4)';
+        for (let x = 0; x < W; x += 180) {
+          for (let y = 0; y < H; y += 160) {
+            tCtx.beginPath();
+            tCtx.ellipse(x + 50, y + 40, 70, 45, 0.4, 0, Math.PI * 2);
+            tCtx.fill();
+          }
+        }
+
+        // Trenches
+        state.terrainDetails.trenches.forEach((t) => {
+          tCtx.strokeStyle = '#070a08';
+          tCtx.lineWidth = 14;
+          tCtx.beginPath();
+          tCtx.moveTo(t.x1, t.y1);
+          tCtx.lineTo(t.x2, t.y2);
+          tCtx.stroke();
+
+          tCtx.strokeStyle = '#2d2416';
+          tCtx.lineWidth = 2;
+          const dx = t.x2 - t.x1;
+          const dy = t.y2 - t.y1;
+          const len = Math.hypot(dx, dy);
+          const steps = Math.floor(len / 12);
+          for (let s = 0; s < steps; s++) {
+            const px = t.x1 + (dx / len) * s * 12;
+            const py = t.y1 + (dy / len) * s * 12;
+            tCtx.beginPath();
+            tCtx.moveTo(px - 5, py - 5);
+            tCtx.lineTo(px + 5, py + 5);
+            tCtx.stroke();
+          }
+        });
+
+        // Bomb Craters
+        state.terrainDetails.craters.forEach((c) => {
+          tCtx.fillStyle = '#1e2b1c';
+          tCtx.beginPath();
+          tCtx.arc(c.x, c.y, c.r + 6, 0, Math.PI * 2);
+          tCtx.fill();
+
+          tCtx.fillStyle = '#060a07';
+          tCtx.beginPath();
+          tCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          tCtx.fill();
+
+          tCtx.fillStyle = 'rgba(18, 32, 28, 0.8)';
+          tCtx.beginPath();
+          tCtx.arc(c.x + 2, c.y + 2, c.r * 0.55, 0, Math.PI * 2);
+          tCtx.fill();
+        });
+
+        // Barbed wire traces
+        tCtx.strokeStyle = 'rgba(160, 160, 160, 0.35)';
+        tCtx.lineWidth = 1.2;
+        tCtx.beginPath();
+        for (let bx = 60; bx < W; bx += 22) {
+          const by = H * 0.5 + Math.sin(bx * 0.02) * 20;
+          tCtx.moveTo(bx - 4, by - 4);
+          tCtx.lineTo(bx + 4, by + 4);
+          tCtx.moveTo(bx - 4, by + 4);
+          tCtx.lineTo(bx + 4, by - 4);
+        }
+        tCtx.stroke();
+
+        // Scorch marks
+        state.scorchMarks.forEach((sm) => {
+          tCtx.fillStyle = `rgba(5, 7, 5, ${sm.alpha})`;
+          tCtx.beginPath();
+          tCtx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+          tCtx.fill();
+        });
+
+        // Tactical MGRS Coordinate Grid
+        tCtx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+        tCtx.lineWidth = 1;
+        const gridStep = 80;
+        for (let x = 0; x < W; x += gridStep) {
+          tCtx.beginPath();
+          tCtx.moveTo(x, 0); tCtx.lineTo(x, H); tCtx.stroke();
+        }
+        for (let y = 0; y < H; y += gridStep) {
+          tCtx.beginPath();
+          tCtx.moveTo(0, y); tCtx.lineTo(W, y); tCtx.stroke();
+        }
+
+        terrainCacheW = W;
+        terrainCacheH = H;
+        terrainCacheScorchCount = state.scorchMarks.length;
+      }
+
+      function drawTerrain(ctx, W, H) {
+        if (
+          !terrainCacheCanvas ||
+          terrainCacheW !== W ||
+          terrainCacheH !== H ||
+          terrainCacheScorchCount !== state.scorchMarks.length
+        ) {
+          rebuildTerrainCache(W, H);
+        }
+        ctx.drawImage(terrainCacheCanvas, 0, 0);
+      }
+
+      // --- PROCEDURAL SPRITE: ARMORED COMBAT TANK ---
+      function drawTank(ctx, T) {
+        ctx.save();
+        ctx.translate(T.x, T.y);
+
+        if (T.destroyed) {
+          // Burned out wreck
+          ctx.fillStyle = '#1c1c1c';
+          ctx.fillRect(-22, -14, 44, 28);
+          ctx.fillStyle = '#0a0a0a';
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+          // Smoke puff from wreck
+          if (Math.random() < 0.3) {
+            state.particles.push({
+              x: T.x + (Math.random() - 0.5) * 10,
+              y: T.y + (Math.random() - 0.5) * 10,
+              vx: (Math.random() - 0.5) * 15,
+              vy: -20 - Math.random() * 25,
+              life: 1.0,
+              decay: 1.0,
+              r: 5,
+              grow: 8,
+              isSmoke: true,
+            });
+          }
+          ctx.restore();
+          return;
+        }
+
+        ctx.rotate(T.heading);
+
+        // 1. Dual Continuous Treads
+        ctx.fillStyle = '#1a1f1b';
+        ctx.fillRect(-24, -15, 48, 7); // Left track
+        ctx.fillRect(-24, 8, 48, 7);  // Right track
+
+        // Track road wheels
+        ctx.fillStyle = '#3a443c';
+        for (let w = -18; w <= 18; w += 9) {
+          ctx.beginPath();
+          ctx.arc(w, -11.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(w, 11.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Camouflage Armored Hull
+        ctx.fillStyle = '#33442e'; // Camo green
+        ctx.fillRect(-20, -10, 40, 20);
+
+        // Reactive Armor ERA Bricks
+        ctx.fillStyle = '#485e40';
+        for (let b = -16; b <= 12; b += 7) {
+          ctx.fillRect(b, -9, 5, 4);
+          ctx.fillRect(b, 5, 5, 4);
+        }
+
+        // Glacis Plate Slanted Front
+        ctx.fillStyle = '#273523';
+        ctx.beginPath();
+        ctx.moveTo(18, -10);
+        ctx.lineTo(24, 0);
+        ctx.lineTo(18, 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore(); // Undo hull rotation
+
+        // 3. Rotating Turret & 125mm Cannon Barrel
+        ctx.save();
+        ctx.translate(T.x, T.y);
+        ctx.rotate(T.turretAngle);
+
+        // Cannon barrel
+        ctx.fillStyle = '#222d1f';
+        ctx.fillRect(8, -2.5, 26, 5);
+        // Muzzle brake
+        ctx.fillStyle = '#111710';
+        ctx.fillRect(32, -3.5, 4, 7);
+
+        // Turret cupola
+        ctx.fillStyle = '#42573a';
+        ctx.strokeStyle = '#1e291b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Commander hatch & machine gun mount
+        ctx.fillStyle = '#182015';
+        ctx.beginPath();
+        ctx.arc(-3, -3, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // 4. In-world Health Bar & Identification Tag
+        ctx.save();
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffb700';
+        ctx.fillText(`T-90 MUHAREBE TANKI [HP: ${T.hp}%]`, T.x, T.y - 24);
+
+        // Mini HP Bar
+        const barW = 44;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(T.x - barW / 2, T.y - 20, barW, 4);
+        ctx.fillStyle = T.hp > 50 ? '#00ff88' : T.hp > 25 ? '#ffb700' : '#ff2a5f';
+        ctx.fillRect(T.x - barW / 2, T.y - 20, (T.hp / T.maxHp) * barW, 4);
+        ctx.restore();
+      }
+
+      // --- PROCEDURAL SPRITE: 8x8 SAM MISSILE RADAR TRUCK ---
+      function drawSAMTruck(ctx, S, W, H) {
+        const sx = S.xPct * W;
+        const sy = S.yPct * H;
+
+        // Threat Engagement Dome
+        const grad = ctx.createRadialGradient(sx, sy, 10, sx, sy, S.radius);
+        grad.addColorStop(0, 'rgba(255, 42, 95, 0.25)');
+        grad.addColorStop(0.8, 'rgba(255, 42, 95, 0.08)');
+        grad.addColorStop(1, 'rgba(255, 42, 95, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, S.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Threat Boundary Ring
+        ctx.strokeStyle = 'rgba(255, 42, 95, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, S.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rotating radar beam
+        ctx.save();
+        ctx.strokeStyle = '#ff2a5f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(S.radarAngle) * S.radius, sy + Math.sin(S.radarAngle) * S.radius);
+        ctx.stroke();
+        ctx.restore();
+
+        // Detailed 8x8 Heavy Truck Chassis
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // 8 Wheels
+        ctx.fillStyle = '#111';
+        for (let wx = -22; wx <= 20; wx += 14) {
+          ctx.fillRect(wx - 4, -17, 8, 5); // top wheels
+          ctx.fillRect(wx - 4, 12, 8, 5);  // bottom wheels
+        }
+
+        // Armored Truck Body
+        ctx.fillStyle = '#3c4738';
+        ctx.fillRect(-28, -12, 56, 24);
+
+        // Cabin
+        ctx.fillStyle = '#283226';
+        ctx.fillRect(14, -11, 13, 22);
+        // Slit windows
+        ctx.fillStyle = '#111812';
+        ctx.fillRect(23, -8, 3, 16);
+
+        // 4 Surface-to-Air Missile Launcher Canisters
+        ctx.fillStyle = '#51614d';
+        ctx.fillRect(-25, -9, 32, 4);
+        ctx.fillRect(-25, -4, 32, 4);
+        ctx.fillRect(-25, 1, 32, 4);
+        ctx.fillRect(-25, 6, 32, 4);
+
+        // Rotating Dish Radar on top
+        ctx.rotate(S.radarAngle);
+        ctx.fillStyle = '#d4d4d4';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff2a5f';
+        ctx.fillRect(0, -2, 7, 4); // radar feed horn
+
+        ctx.restore();
+
+        // Label
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#ff2a5f';
+        ctx.textAlign = 'center';
+        ctx.fillText(`▲ ${S.label}`, sx, sy - S.radius - 8);
+        ctx.fillStyle = 'rgba(255, 42, 95, 0.7)';
+        ctx.font = '8px monospace';
+        ctx.fillText('AŞILMAZ TEHDİT BÖLGESİ (APF BARİYERİ)', sx, sy - S.radius + 14);
+      }
+
+      // --- PROCEDURAL SPRITE: EW JAMMER TRUCK ---
+      function drawEWTruck(ctx, EW, W, H) {
+        const jx = EW.xPct * W;
+        const jy = EW.yPct * H;
+
+        // Pulsing Electromagnetic Waves
+        const radGrad = ctx.createRadialGradient(jx, jy, 10, jx, jy, EW.radius);
+        radGrad.addColorStop(0, 'rgba(192, 64, 255, 0.28)');
+        radGrad.addColorStop(0.7, 'rgba(192, 64, 255, 0.08)');
+        radGrad.addColorStop(1, 'rgba(192, 64, 255, 0.0)');
+        ctx.fillStyle = radGrad;
+        ctx.beginPath();
+        ctx.arc(jx, jy, EW.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Concentric disturbance ripple
+        const ripple = Math.max(1, EW.wavePulse);
+        const alpha = Math.max(0, 1 - ripple / EW.radius);
+        ctx.strokeStyle = `rgba(192, 64, 255, ${alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(jx, jy, ripple, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(192, 64, 255, 0.6)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(jx, jy, EW.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // EW Vehicle Sprite
+        ctx.save();
+        ctx.translate(jx, jy);
+
+        // Tires
+        ctx.fillStyle = '#111';
+        ctx.fillRect(-18, -15, 8, 4);
+        ctx.fillRect(8, -15, 8, 4);
+        ctx.fillRect(-18, 11, 8, 4);
+        ctx.fillRect(8, 11, 8, 4);
+
+        // Van Body
+        ctx.fillStyle = '#343c39';
+        ctx.fillRect(-22, -11, 44, 22);
+
+        // Telescopic Antenna Mast & Dipoles
+        ctx.strokeStyle = '#c040ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -18);
+        ctx.moveTo(-10, -18); ctx.lineTo(10, -18);
+        ctx.moveTo(-7, -13); ctx.lineTo(7, -13);
+        ctx.stroke();
+
+        ctx.fillStyle = '#c040ff';
+        ctx.beginPath();
+        ctx.arc(0, -18, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Label
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#c040ff';
+        ctx.textAlign = 'center';
+        ctx.fillText(`⚡ ${EW.label}`, jx, jy - EW.radius - 8);
+        ctx.fillStyle = 'rgba(192, 64, 255, 0.8)';
+        ctx.font = '8px monospace';
+        ctx.fillText('NONLINEAR KAOTİK BOZUCU SAHASI', jx, jy - EW.radius + 14);
+      }
+
+      // --- PROCEDURAL SPRITE: FPV KAMIKAZE QUADCOPTER DRONE ---
+      function drawFPVDrone(ctx, d) {
+        if (d.dead) return;
+
+        // Fading Smoke/Light Trail
+        if (d.trail.length > 1) {
+          ctx.save();
+          for (let i = 0; i < d.trail.length - 1; i++) {
+            const a = (i / d.trail.length) * 0.45;
+            ctx.strokeStyle = d.isJammed ? `rgba(192, 64, 255, ${a})` : `rgba(0, 240, 255, ${a})`;
+            ctx.lineWidth = 2.0 * (i / d.trail.length);
+            ctx.beginPath();
+            ctx.moveTo(d.trail[i].x, d.trail[i].y);
+            ctx.lineTo(d.trail[i + 1].x, d.trail[i + 1].y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.heading);
+
+        // 1. Carbon-Fiber X-Frame Booms
+        ctx.strokeStyle = '#1a1f26';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -10); ctx.lineTo(10, 10);
+        ctx.moveTo(-10, 10); ctx.lineTo(10, -10);
+        ctx.stroke();
+
+        // 2. High-Explosive Shaped Charge / Warhead
+        ctx.fillStyle = '#3a4430'; // Olive drab C4 payload
+        ctx.fillRect(-7, -4, 14, 8);
+
+        // 3. Central Flight Controller & FPV Camera
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4, -4, 8, 8);
+        // Lens
+        ctx.fillStyle = '#00f0ff';
+        ctx.beginPath();
+        ctx.arc(5, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4. Motors & High-Speed Spinning Propellers
+        const rotorHubs = [
+          { x: 10, y: -10 },
+          { x: 10, y: 10 },
+          { x: -10, y: -10 },
+          { x: -10, y: 10 },
+        ];
+
+        rotorHubs.forEach((hub, rIdx) => {
+          // Motor hub
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.arc(hub.x, hub.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Spinning prop blurred disc
+          ctx.strokeStyle = d.isJammed ? 'rgba(192, 64, 255, 0.4)' : 'rgba(0, 240, 255, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(hub.x, hub.y, 6.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Blades
+          const pAngle = d.propellerSpin * (rIdx % 2 === 0 ? 1 : -1);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(hub.x - Math.cos(pAngle) * 6, hub.y - Math.sin(pAngle) * 6);
+          ctx.lineTo(hub.x + Math.cos(pAngle) * 6, hub.y + Math.sin(pAngle) * 6);
+          ctx.stroke();
+        });
+
+        // 5. Tactical Status Beacon
+        ctx.fillStyle = d.isJammed ? 'rgba(192, 64, 255, 0.25)' : 'rgba(0, 255, 136, 0.25)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = d.isJammed ? '#c040ff' : '#00ff88';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Drone Callout
+        ctx.font = '8px monospace';
+        ctx.fillStyle = d.isJammed ? '#c040ff' : '#00f0ff';
+        ctx.textAlign = 'center';
+        ctx.fillText(`FPV-0${d.id}`, d.x, d.y - 14);
+      }
+
+      // --- PARTICLES RENDERER ---
+      function drawParticles(ctx) {
+        state.particles.forEach((pt) => {
+          if (pt.isSmoke) {
+            ctx.fillStyle = `rgba(30, 30, 30, ${pt.life * 0.7})`;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(1, pt.r), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = `hsla(${pt.hue}, 100%, 60%, ${pt.life})`;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(1, pt.r), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      // --- PHASE PORTRAIT & MINI TELEMETRY CHARTS ---
+      function renderPhasePortrait() {
+        const c = document.getElementById('drawer-chart-phase');
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        const W = c.width;
+        const H = c.height;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const maxEx = 220;
+        const maxDex = 260;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, cy); ctx.lineTo(W, cy);
+        ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
+        ctx.stroke();
+
+        const lambdaVal = state.params.lambda;
+        const phiVal = state.params.phi;
+
+        const mapX = (ex) => cx + (Math.max(-maxEx, Math.min(maxEx, ex)) / maxEx) * (cx - 10);
+        const mapY = (dex) => cy - (Math.max(-maxDex, Math.min(maxDex, dex)) / maxDex) * (cy - 10);
+
+        // Boundary layer +/- phi band around s = de + lambda*e = 0
+        if (state.controller === 'smc' && state.smoothing === 'tanh') {
+          ctx.fillStyle = 'rgba(255, 183, 0, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(mapX(-maxEx), mapY(lambdaVal * maxEx + phiVal));
+          ctx.lineTo(mapX(maxEx), mapY(-lambdaVal * maxEx + phiVal));
+          ctx.lineTo(mapX(maxEx), mapY(-lambdaVal * maxEx - phiVal));
+          ctx.lineTo(mapX(-maxEx), mapY(lambdaVal * maxEx - phiVal));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Sliding surface line: dex = -lambda * ex
+        ctx.strokeStyle = 'rgba(0, 255, 136, 0.75)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mapX(-maxEx), mapY(lambdaVal * maxEx));
+        ctx.lineTo(mapX(maxEx), mapY(-lambdaVal * maxEx));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Trajectory path
+        const pts = state.telemetry.phase;
+        if (pts.length > 1) {
+          for (let i = 0; i < pts.length - 1; i++) {
+            const alpha = 0.15 + 0.85 * (i / pts.length);
+            ctx.strokeStyle =
+              state.controller === 'pd'
+                ? `rgba(255, 183, 0, ${alpha})`
+                : state.controller === 'sta'
+                  ? `rgba(0, 255, 136, ${alpha})`
+                  : `rgba(0, 240, 255, ${alpha})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(mapX(pts[i].ex), mapY(pts[i].dex));
+            ctx.lineTo(mapX(pts[i + 1].ex), mapY(pts[i + 1].dex));
+            ctx.stroke();
+          }
+          const last = pts[pts.length - 1];
+          const lx = mapX(last.ex);
+          const ly = mapY(last.dex);
+          ctx.fillStyle = state.controller === 'pd' ? '#ffb700' : '#00ff88';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Axis labels inside canvas
+        ctx.font = '8px monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.fillText('eₓ →', W - 4, cy - 4);
+        ctx.textAlign = 'left';
+        ctx.fillText('ėₓ ↑', cx + 4, 10);
+        ctx.fillStyle = 'rgba(0, 255, 136, 0.9)';
+        ctx.fillText(`λ=${lambdaVal.toFixed(1)}`, 5, 11);
+      }
+
+      function renderTelemetryPlots() {
+        const hist = state.telemetry;
+
+        // Live metrics DOM update
+        const lyapBadge = document.getElementById('lyap-stability-badge');
+        const lyapStatus = document.getElementById('lyap-status-text');
+        const lyapVdot = document.getElementById('lyap-vdot-val');
+        if (lyapBadge && lyapStatus && lyapVdot) {
+          lyapBadge.classList.toggle('violated', !hist.stabilityOk);
+          if (state.controller === 'pd') {
+            lyapStatus.textContent = hist.stabilityOk ? 'PD: ZAYIF TAKİP' : 'PD: KARARSIZ SAPMA';
+          } else {
+            lyapStatus.textContent = hist.stabilityOk
+              ? 'LYAPUNOV: KARARLI (V̇ < 0)'
+              : 'İHLAL: K < D_max (V̇ ≥ 0)';
+          }
+          lyapVdot.textContent = `V̇ = ${hist.vDot >= 0 ? '+' : ''}${hist.vDot.toFixed(0)}`;
+        }
+
+        const elIae = document.getElementById('metric-iae-ise');
+        if (elIae) elIae.textContent = `${hist.iae.toFixed(2)} / ${hist.ise.toFixed(2)}`;
+        const elChat = document.getElementById('metric-chatter');
+        if (elChat) elChat.textContent = hist.chatterAvg.toFixed(3);
+        const elNdo = document.getElementById('metric-ndo');
+        if (elNdo) elNdo.textContent = `${hist.ndoAvg.toFixed(1)} / ${hist.distAvg.toFixed(1)}`;
+        const elSurf = document.getElementById('metric-surf');
+        if (elSurf) elSurf.textContent = hist.sNormAvg.toFixed(1);
+
+        renderPhasePortrait();
+
+        if (hist.error.length < 2) return;
+
+        // Chart 1: Lyapunov & Error
+        const c1 = document.getElementById('drawer-chart-lyap');
+        const ctx1 = c1.getContext('2d');
+        const W1 = c1.width; const H1 = c1.height;
+        ctx1.clearRect(0, 0, W1, H1);
+
+        ctx1.strokeStyle = '#00f0ff';
+        ctx1.lineWidth = 1.3;
+        ctx1.beginPath();
+        for (let i = 0; i < hist.error.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W1;
+          const y = H1 - Math.min(1, hist.error[i] / 15) * (H1 - 6) - 3;
+          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
+        }
+        ctx1.stroke();
+
+        ctx1.strokeStyle = '#ffb700';
+        ctx1.beginPath();
+        for (let i = 0; i < hist.lyap.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W1;
+          const y = H1 - Math.min(1, hist.lyap[i] / 12000) * (H1 - 6) - 3;
+          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
+        }
+        ctx1.stroke();
+
+        // Chart 2: Sliding Surface
+        const c2 = document.getElementById('drawer-chart-surf');
+        const ctx2 = c2.getContext('2d');
+        const W2 = c2.width; const H2 = c2.height;
+        ctx2.clearRect(0, 0, W2, H2);
+
+        const midY = H2 * 0.5;
+        ctx2.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx2.beginPath();
+        ctx2.moveTo(0, midY); ctx2.lineTo(W2, midY);
+        ctx2.stroke();
+
+        ctx2.strokeStyle = '#00ff88';
+        ctx2.lineWidth = 1.2;
+        ctx2.beginPath();
+        for (let i = 0; i < hist.sx.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W2;
+          const clamped = Math.max(-180, Math.min(180, hist.sx[i]));
+          const y = midY - (clamped / 180) * (midY - 3);
+          if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+        }
+        ctx2.stroke();
+
+        ctx2.strokeStyle = '#c040ff';
+        ctx2.beginPath();
+        for (let i = 0; i < hist.sy.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W2;
+          const clamped = Math.max(-180, Math.min(180, hist.sy[i]));
+          const y = midY - (clamped / 180) * (midY - 3);
+          if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+        }
+        ctx2.stroke();
+
+        // Chart 3: Effort & NDO
+        const c3 = document.getElementById('drawer-chart-eff');
+        const ctx3 = c3.getContext('2d');
+        const W3 = c3.width; const H3 = c3.height;
+        ctx3.clearRect(0, 0, W3, H3);
+
+        const satY = H3 - (MAX_EFFORT / 400) * (H3 - 6) - 3;
+        ctx3.strokeStyle = '#ff2a5f';
+        ctx3.setLineDash([3, 3]);
+        ctx3.beginPath();
+        ctx3.moveTo(0, satY); ctx3.lineTo(W3, satY);
+        ctx3.stroke();
+        ctx3.setLineDash([]);
+
+        ctx3.strokeStyle = '#fde047';
+        ctx3.lineWidth = 1.2;
+        ctx3.beginPath();
+        for (let i = 0; i < hist.effort.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W3;
+          const y = H3 - Math.min(1, hist.effort[i] / 400) * (H3 - 6) - 3;
+          if (i === 0) ctx3.moveTo(x, y); else ctx3.lineTo(x, y);
+        }
+        ctx3.stroke();
+
+        ctx3.strokeStyle = '#c040ff';
+        ctx3.lineWidth = 1.1;
+        ctx3.beginPath();
+        for (let i = 0; i < hist.ndoHat.length; i++) {
+          const x = (i / (hist.maxPts - 1)) * W3;
+          const y = H3 - Math.min(1, hist.ndoHat[i] / 400) * (H3 - 6) - 3;
+          if (i === 0) ctx3.moveTo(x, y); else ctx3.lineTo(x, y);
+        }
+        ctx3.stroke();
+      }
+
+      function updateTankHPUI() {
+        const hp = Math.max(0, state.tank.hp);
+        document.getElementById('tank-hp-text').textContent = `${hp}%`;
+        document.getElementById('tank-hp-bar').style.width = `${hp}%`;
+      }
+
+      // --- SWARM MESH TOPOLOGY RENDERER ---
+      function drawSwarmMesh(ctx, drones) {
+        ctx.save();
+        const maxMeshDist = 180;
+        for (let i = 0; i < drones.length; i++) {
+          const d1 = drones[i];
+          if (d1.dead) continue;
+          for (let j = i + 1; j < drones.length; j++) {
+            const d2 = drones[j];
+            if (d2.dead) continue;
+            const dist = Math.hypot(d1.x - d2.x, d1.y - d2.y);
+            if (dist < maxMeshDist) {
+              const alpha = (1 - dist / maxMeshDist) * 0.35;
+              ctx.strokeStyle = `rgba(0, 240, 255, ${alpha})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(d1.x, d1.y);
+              ctx.lineTo(d2.x, d2.y);
+              ctx.stroke();
+
+              const packetT = ((state.time * 1.6 + (i * 3 + j) * 0.25) % 1);
+              const px = d1.x + (d2.x - d1.x) * packetT;
+              const py = d1.y + (d2.y - d1.y) * packetT;
+              ctx.fillStyle = 'rgba(0, 255, 136, 0.75)';
+              ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawArrowVector(ctx, x, y, vx, vy, color, scale = 0.28) {
+        const mag = Math.hypot(vx, vy);
+        if (mag < 6) return;
+        const len = Math.min(58, mag * scale);
+        const ang = Math.atan2(vy, vx);
+        const ex = x + Math.cos(ang) * len;
+        const ey = y + Math.sin(ang) * len;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - Math.cos(ang - 0.45) * 6, ey - Math.sin(ang - 0.45) * 6);
+        ctx.lineTo(ex - Math.cos(ang + 0.45) * 6, ey - Math.sin(ang + 0.45) * 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawAPFVectors(ctx, W, H) {
+        if (!state.toggles.showVectors) return;
+        ctx.save();
+        // SAM boundary ring vortex curl indicators
+        const sx = state.samTruck.xPct * W;
+        const sy = state.samTruck.yPct * H;
+        const r = state.samTruck.radius + 22;
+        if (state.toggles.vortex) {
+          ctx.strokeStyle = 'rgba(255, 183, 0, 0.55)';
+          ctx.lineWidth = 1.2;
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+            const bx = sx + Math.cos(a) * r;
+            const by = sy + Math.sin(a) * r;
+            const tx = -Math.sin(a) * 60;
+            const ty = Math.cos(a) * 60;
+            drawArrowVector(ctx, bx, by, tx, ty, 'rgba(255, 183, 0, 0.7)', 0.35);
+          }
+        }
+        state.drones.forEach((d) => {
+          if (d.dead) return;
+          drawArrowVector(ctx, d.x, d.y, d.lastFRepAgent.x, d.lastFRepAgent.y, '#00f0ff', 0.25);
+          drawArrowVector(ctx, d.x, d.y, d.lastFRepSam.x, d.lastFRepSam.y, '#ff2a5f', 0.22);
+          if (state.toggles.ndo) {
+            drawArrowVector(ctx, d.x, d.y, d.dHat.x, d.dHat.y, '#c040ff', 0.35);
+          }
+        });
+        ctx.restore();
+      }
+
+      const drawExplosionParticles = (ctx) => drawParticles(ctx);
+
+      // --- MAIN ANIMATION & RENDERING LOOP ---
+      function render() {
+        const canvas = document.getElementById('battlefield-canvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        drawTerrain(ctx, W, H);
+        drawEWTruck(ctx, state.ewTruck, W, H);
+        drawSAMTruck(ctx, state.samTruck, W, H);
+
+        drawTank(ctx, state.tank);
+        drawSwarmMesh(ctx, state.drones);
+        drawAPFVectors(ctx, W, H);
+
+        state.drones.forEach((d) => drawFPVDrone(ctx, d));
+        drawExplosionParticles(ctx);
+      }
+
+      // --- USER ACTIONS & CONTROLS ---
+      function setFormation(f) {
+        state.formation = f;
+        state.strikeMode = false;
+        state.telemetry.stepGraceTimer = 1.0;
+        audio.playClick();
+        document.getElementById('btn-f-v').classList.toggle('active', f === 'v_assault');
+        document.getElementById('btn-f-circle').classList.toggle('active', f === 'circle');
+        document.getElementById('btn-f-escort').classList.toggle('active', f === 'escort');
+      }
+
+      function updateSmoothButtonUI() {
+        const btnSmooth = document.getElementById('btn-smooth-toggle');
+        if (!btnSmooth) return;
+        if (state.controller === 'sta') {
+          btnSmooth.textContent = 'STA: SÜREKLİ |s|^½';
+          btnSmooth.classList.add('active');
+          btnSmooth.classList.remove('amber');
+        } else if (state.controller === 'pd') {
+          btnSmooth.textContent = 'DOĞRUSAL (PD)';
+          btnSmooth.classList.remove('active', 'amber');
+        } else {
+          btnSmooth.textContent = state.smoothing === 'tanh' ? 'tanh (YUMUŞAK)' : 'sign (SERT CHATTER)';
+          btnSmooth.classList.add('active');
+          btnSmooth.classList.toggle('amber', state.smoothing === 'sign');
+        }
+      }
+
+      function setController(c) {
+        state.controller = c;
+        state.telemetry.stepGraceTimer = 1.0;
+        audio.playClick();
+        document.getElementById('btn-c-smc').classList.toggle('active', c === 'smc');
+        document.getElementById('btn-c-sta').classList.toggle('active', c === 'sta');
+        document.getElementById('btn-c-pd').classList.toggle('active', c === 'pd');
+        const st = document.getElementById('hud-engine-status');
+        if (c === 'smc') {
+          st.textContent = '1. SMC: AKTİF (GÜRBÜZ)';
+          st.style.color = 'var(--green-neon)';
+        } else if (c === 'sta') {
+          st.textContent = '2. STA-SMC: SUPER-TWISTING';
+          st.style.color = 'var(--cyan-neon)';
+        } else {
+          st.textContent = 'PD: AKTİF (ZAYIF/SAVRULAN)';
+          st.style.color = 'var(--amber-neon)';
+        }
+        updateSmoothButtonUI();
+      }
+
+      function triggerKamikazeStrike() {
+        audio.playLaunchAlert();
+        state.strikeMode = true;
+        state.telemetry.stepGraceTimer = 1.2;
+      }
+
+      function resetTankTarget() {
+        state.tank.hp = 100;
+        state.tank.destroyed = false;
+        state.strikeMode = false;
+        const canvas = document.getElementById('battlefield-canvas');
+        state.tank.x = canvas.width * 0.5;
+        state.tank.y = canvas.height * 0.5;
+        state.tank.targetX = state.tank.x;
+        state.tank.targetY = state.tank.y;
+        updateTankHPUI();
+        document.getElementById('victory-banner').classList.remove('active');
+        document.body.dataset.state = 'playing';
+        audio.playClick();
+      }
+
+      function resetMetrics() {
+        const h = state.telemetry;
+        h.iae = 0;
+        h.ise = 0;
+        h.chatterInst = 0;
+        h.chatterAvg = 0;
+        h.chatterSamples = 0;
+        h.phase = [];
+        h.error = [];
+        h.lyap = [];
+        h.sx = [];
+        h.sy = [];
+        h.effort = [];
+        h.ndoHat = [];
+      }
+
+      // --- INITIALIZATION ---
+      window.addEventListener('DOMContentLoaded', () => {
+        document.body.dataset.state = 'title';
+        const canvas = document.getElementById('battlefield-canvas');
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          if (state.drones.length === 0) {
+            initGameAgents(canvas.width, canvas.height);
+          }
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Typewriter Effect for Mission Briefing
+        const typewriterGreeting = "HOŞ GELDİNİZ DOÇ. DR. AYTAÇ ALTAN. SİSTEMLER ÇEVRİMİÇİ, GÖREV EMRİ BEKLENİYOR...";
+        let typeCharIdx = 0;
+        const typeElem = document.getElementById('typewriter-line');
+        function typeWriterStep() {
+          if (typeElem && typeCharIdx < typewriterGreeting.length) {
+            typeElem.textContent += typewriterGreeting.charAt(typeCharIdx);
+            typeCharIdx++;
+            setTimeout(typeWriterStep, 38);
+          }
+        }
+        typeWriterStep();
+
+        function startMission() {
+          if (state.running) return;
+          audio.playLaunchAlert();
+          document.getElementById('briefing-overlay').classList.add('hidden');
+          document.body.dataset.state = 'playing';
+          state.running = true;
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        }
+
+        // Check autostart query param
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('autostart') === '1') {
+          document.getElementById('briefing-overlay').classList.add('hidden');
+          document.body.dataset.state = 'playing';
+          state.running = true;
+        }
+
+        document.getElementById('btn-start-mission').addEventListener('click', startMission);
+
+        // Mouse click on canvas: orders tank / swarm target waypoint
+        canvas.addEventListener('mousedown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          state.tank.targetX = cx;
+          state.tank.targetY = cy;
+          audio.playClick();
+        });
+
+        // Formation & Controller Buttons
+        document.getElementById('btn-f-v').addEventListener('click', () => setFormation('v_assault'));
+        document.getElementById('btn-f-circle').addEventListener('click', () => setFormation('circle'));
+        document.getElementById('btn-f-escort').addEventListener('click', () => setFormation('escort'));
+
+        document.getElementById('btn-c-smc').addEventListener('click', () => setController('smc'));
+        document.getElementById('btn-c-sta').addEventListener('click', () => setController('sta'));
+        document.getElementById('btn-c-pd').addEventListener('click', () => setController('pd'));
+
+        const btnSmooth = document.getElementById('btn-smooth-toggle');
+        btnSmooth.addEventListener('click', () => {
+          if (state.controller !== 'smc') {
+            setController('smc');
+          }
+          state.smoothing = state.smoothing === 'tanh' ? 'sign' : 'tanh';
+          updateSmoothButtonUI();
+          audio.playClick();
+        });
+
+        const windSlider = document.getElementById('slider-wind-dock');
+        const windVal = document.getElementById('wind-dock-val');
+        windSlider.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.windIntensity = val;
+          windVal.textContent = val.toFixed(1);
+        });
+
+        // Lab Parameter Sliders
+        const sLam = document.getElementById('slider-lambda');
+        const vLam = document.getElementById('val-lambda');
+        sLam.addEventListener('input', (e) => {
+          state.params.lambda = parseFloat(e.target.value);
+          vLam.textContent = state.params.lambda.toFixed(1);
+        });
+
+        const sK = document.getElementById('slider-ksmc');
+        const vK = document.getElementById('val-ksmc');
+        sK.addEventListener('input', (e) => {
+          state.params.kSmc = parseFloat(e.target.value);
+          vK.textContent = state.params.kSmc.toFixed(0);
+        });
+
+        const sPhi = document.getElementById('slider-phi');
+        const vPhi = document.getElementById('val-phi');
+        sPhi.addEventListener('input', (e) => {
+          state.params.phi = parseFloat(e.target.value);
+          vPhi.textContent = state.params.phi.toFixed(0);
+        });
+
+        // Lab Toggles & Resets
+        const btnCons = document.getElementById('btn-toggle-consensus');
+        btnCons.addEventListener('click', () => {
+          state.toggles.consensus = !state.toggles.consensus;
+          btnCons.classList.toggle('active', state.toggles.consensus);
+          btnCons.textContent = `KONSENSÜS (γ): ${state.toggles.consensus ? 'AÇIK' : 'KAPALI'}`;
+          audio.playClick();
+        });
+
+        const btnVor = document.getElementById('btn-toggle-vortex');
+        btnVor.addEventListener('click', () => {
+          state.toggles.vortex = !state.toggles.vortex;
+          btnVor.classList.toggle('active', state.toggles.vortex);
+          btnVor.textContent = `SAM GİRDABI: ${state.toggles.vortex ? 'AÇIK' : 'KAPALI'}`;
+          audio.playClick();
+        });
+
+        const btnNdo = document.getElementById('btn-toggle-ndo');
+        btnNdo.addEventListener('click', () => {
+          state.toggles.ndo = !state.toggles.ndo;
+          btnNdo.classList.toggle('active', state.toggles.ndo);
+          btnNdo.textContent = `NDO GÖZLEMCİ: ${state.toggles.ndo ? 'AÇIK' : 'KAPALI'}`;
+          audio.playClick();
+        });
+
+        const btnVec = document.getElementById('btn-toggle-vectors');
+        btnVec.addEventListener('click', () => {
+          state.toggles.showVectors = !state.toggles.showVectors;
+          btnVec.classList.toggle('active', state.toggles.showVectors);
+          btnVec.textContent = `APF VEKTÖRLER: ${state.toggles.showVectors ? 'AÇIK' : 'KAPALI'}`;
+          audio.playClick();
+        });
+
+        document.getElementById('btn-reset-metrics').addEventListener('click', () => {
+          resetMetrics();
+          audio.playClick();
+        });
+
+        document.getElementById('btn-reset-params').addEventListener('click', () => {
+          state.params.lambda = 2.0;
+          state.params.kSmc = 170.0;
+          state.params.phi = 18.0;
+          sLam.value = '2.0'; vLam.textContent = '2.0';
+          sK.value = '170'; vK.textContent = '170';
+          sPhi.value = '18'; vPhi.textContent = '18';
+          audio.playClick();
+        });
+
+        document.getElementById('btn-kamikaze').addEventListener('click', triggerKamikazeStrike);
+        document.getElementById('btn-respawn-target').addEventListener('click', resetTankTarget);
+
+        // IEEE Paper PDF Reliable Blob Download
+        const btnPdf = document.getElementById('btn-download-ieee-pdf');
+        if (btnPdf) {
+          btnPdf.addEventListener('click', (e) => {
+            e.preventDefault();
+            audio.playClick();
+            try {
+              const byteCharacters = atob(pdfBase64);
+              const byteNumbers = new Array(byteCharacters.length);
+              for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+              }
+              const byteArray = new Uint8Array(byteNumbers);
+              const blob = new Blob([byteArray], { type: 'application/pdf' });
+              const blobUrl = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = blobUrl;
+              a.download = 'IEEE_EEM453_AlTekreeti_SMC_Paper.pdf';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+            } catch (err) {
+              console.error('PDF download error:', err);
+              window.open('/IEEE_EEM453_AlTekreeti_SMC_Paper.pdf', '_blank');
+            }
+          });
+        }
+
+        // Telemetry Drawer Toggle
+        const drawer = document.getElementById('telemetry-drawer');
+        const btnTelemetry = document.getElementById('btn-toggle-telemetry');
+        btnTelemetry.addEventListener('click', () => {
+          const willOpen = drawer.classList.contains('collapsed');
+          drawer.classList.toggle('collapsed');
+          btnTelemetry.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          audio.playClick();
+        });
+
+        // Audio Toggle
+        const btnAudio = document.getElementById('btn-audio-toggle');
+        btnAudio.addEventListener('click', () => {
+          const on = audio.toggleMute();
+          btnAudio.textContent = on ? '🔊 SES' : '🔇 SES';
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (!state.running && (e.key === 'Enter' || e.code === 'Space')) {
+            e.preventDefault();
+            startMission();
+            return;
+          }
+          if (e.key === '1') setFormation('v_assault');
+          else if (e.key === '2') setFormation('circle');
+          else if (e.key === '3') setFormation('escort');
+          else if (e.key.toLowerCase() === 'c') {
+            const next = state.controller === 'smc' ? 'sta' : state.controller === 'sta' ? 'pd' : 'smc';
+            setController(next);
+          } else if (e.code === 'Space') {
+            e.preventDefault();
+            triggerKamikazeStrike();
+          }
+        });
+
+        // Loop
+        let lastT = performance.now();
+        let frameC = 0;
+        let lastFpsT = performance.now();
+
+        let telemetryRenderCounter = 0;
+
+        function gameLoop(now) {
+          const dt = Math.min((now - lastT) / 1000, 0.05);
+          lastT = now;
+
+          frameC++;
+          if (now - lastFpsT >= 500) {
+            const fps = Math.round((frameC * 1000) / (now - lastFpsT));
+            document.getElementById('hud-fps').textContent = fps;
+            frameC = 0;
+            lastFpsT = now;
+          }
+
+          updatePhysics(dt);
+          render();
+          telemetryRenderCounter++;
+          if (!drawer.classList.contains('collapsed') && telemetryRenderCounter % 3 === 0) {
+            renderTelemetryPlots();
+          }
+
+          if (telemetryRenderCounter % 4 === 0) {
+            document.getElementById('hud-error').textContent = `${state.telemetry.avgError.toFixed(2)} m`;
+          }
+
+          requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+      });
+    </script>
+  </body>
+</html>

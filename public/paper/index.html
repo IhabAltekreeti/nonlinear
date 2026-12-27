@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Formation Control of Multi-UAV Swarms via Sliding Mode Consensus and Artificial Potential Fields Under Disturbances and Threat Zones</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 19mm 14.3mm 25mm 14.3mm; /* Standard IEEE A4: Top 19mm, Sides 14.3mm, Bottom 25mm */
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Times New Roman", "Liberation Serif", "DejaVu Serif", Times, serif;
+    font-size: 10pt;
+    line-height: 1.25;
+    color: #000;
+    background: #fff;
+    text-rendering: geometricPrecision;
+  }
+
+  /* IEEE Title Banner (Full Width) */
+  .title-banner {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 12pt;
+  }
+
+  .paper-title {
+    font-size: 24pt;
+    font-weight: normal;
+    line-height: 1.15;
+    margin-bottom: 10pt;
+    letter-spacing: -0.2px;
+  }
+
+  .author-block {
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    margin-bottom: 10pt;
+    font-size: 11pt;
+  }
+
+  .author-col {
+    text-align: center;
+    line-height: 1.22;
+  }
+
+  .author-name {
+    font-size: 11pt;
+    font-weight: normal;
+    margin-bottom: 1pt;
+  }
+
+  .author-affil {
+    font-size: 10pt;
+    font-style: italic;
+  }
+
+  .author-email {
+    font-size: 9.5pt;
+    font-family: "Times New Roman", Times, serif;
+    margin-top: 1pt;
+  }
+
+  /* Two Column Layout */
+  .two-column {
+    column-count: 2;
+    column-gap: 4.2mm; /* Standard IEEE A4 column gap */
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  /* Abstract and Keywords Box (9pt Bold per IEEE Template) */
+  .abstract-box {
+    margin-bottom: 6pt;
+    text-align: justify;
+  }
+
+  .abstract-title {
+    font-weight: bold;
+    font-style: italic;
+    font-size: 9pt;
+  }
+
+  .abstract-text {
+    font-weight: bold;
+    font-size: 9pt;
+    line-height: 1.18;
+    text-align: justify;
+  }
+
+  .keywords-title {
+    font-weight: bold;
+    font-style: italic;
+    font-size: 9pt;
+  }
+
+  .keywords-text {
+    font-size: 9pt;
+    font-weight: bold;
+    font-style: italic;
+    line-height: 1.18;
+    margin-top: 4pt;
+    margin-bottom: 6pt;
+    text-indent: 0;
+  }
+
+  /* IEEE Heading 1: Centered, 10pt, Roman Numeral, Small Caps */
+  h1.ieee-h1 {
+    font-size: 10pt;
+    font-weight: normal;
+    font-variant: small-caps;
+    text-align: center;
+    margin-top: 10pt;
+    margin-bottom: 5pt;
+    letter-spacing: 0.3px;
+    break-after: avoid;
+  }
+
+  /* IEEE Heading 2: Flush Left, 10pt Italic */
+  h2.ieee-h2 {
+    font-size: 10pt;
+    font-style: italic;
+    font-weight: normal;
+    text-align: left;
+    margin-top: 7pt;
+    margin-bottom: 3pt;
+    break-after: avoid;
+  }
+
+  /* IEEE Heading 3: Indented, 10pt Italic, Run-in with colon */
+  .ieee-h3 {
+    font-style: italic;
+    font-weight: normal;
+  }
+
+  p {
+    text-indent: 12pt;
+    margin-bottom: 4pt;
+    text-align: justify;
+  }
+
+  p.no-indent {
+    text-indent: 0;
+  }
+
+  ul.ieee-list {
+    list-style-type: disc;
+    margin-left: 18pt;
+    margin-bottom: 4.5pt;
+  }
+
+  ul.ieee-list li {
+    text-align: justify;
+    margin-bottom: 3pt;
+    line-height: 1.20;
+  }
+
+  /* Equations: Centered with flush-right number */
+  .equation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 5.8pt 0;
+    padding: 0 2pt;
+    text-indent: 0;
+    font-size: 9.3pt;
+    line-height: 1.22;
+    break-inside: avoid;
+  }
+
+  .eq-math {
+    flex: 1;
+    text-align: center;
+    font-family: "Times New Roman", Times, serif;
+    white-space: nowrap;
+  }
+
+  .eq-num {
+    font-style: normal;
+    font-size: 9.3pt;
+    margin-left: 6pt;
+    flex-shrink: 0;
+  }
+
+  /* Upright Greek / Math Operators */
+  .grk {
+    font-style: normal;
+  }
+
+  .mat {
+    font-weight: bold;
+    font-style: normal;
+  }
+
+  /* Inline Vertical Fraction */
+  .frac {
+    display: inline-block;
+    vertical-align: middle;
+    text-align: center;
+    font-size: 8pt;
+    line-height: 1.0;
+    margin: 0 1pt;
+  }
+  .frac > span {
+    display: block;
+    padding: 0 1pt;
+  }
+  .frac span.den {
+    border-top: 0.5pt solid #000;
+  }
+
+  /* Tables: IEEE 8pt style */
+  .table-container {
+    margin: 9.5pt 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .table-title {
+    font-size: 8pt;
+    font-variant: small-caps;
+    font-weight: normal;
+    letter-spacing: 0.3px;
+    margin-bottom: 3.5pt;
+    line-height: 1.18;
+    text-align: center;
+  }
+
+  table.ieee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin: 0 auto;
+  }
+
+  table.ieee-table th, table.ieee-table td {
+    padding: 2.8pt 3.5pt;
+    border: 0.5pt solid #000;
+    text-align: center;
+  }
+
+  table.ieee-table th {
+    font-weight: bold;
+    background-color: #fff;
+    border-top: 1pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+
+  table.ieee-table tr:last-child td {
+    border-bottom: 1pt solid #000;
+  }
+
+  /* Figures: Caption below figure, 8pt Times New Roman */
+  .figure-container {
+    margin: 9.5pt 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .figure-caption {
+    font-size: 8pt;
+    text-align: justify;
+    line-height: 1.18;
+    margin-top: 4pt;
+    text-indent: 0;
+  }
+
+  .fig-label {
+    font-weight: normal;
+  }
+
+  /* Unnumbered Footnote on First Page (Bottom of Left Column) */
+  .first-page-footnote {
+    border-top: 0.5pt solid #000;
+    padding-top: 4pt;
+    font-size: 8pt;
+    line-height: 1.15;
+    margin-top: 14pt;
+    margin-bottom: 0;
+    text-indent: 0;
+    text-align: justify;
+    break-inside: avoid;
+    break-after: column;
+  }
+
+  /* References (8pt with bracket hanging indent) */
+  .reference-item {
+    font-size: 8pt;
+    line-height: 1.20;
+    text-indent: -14pt;
+    margin-left: 14pt;
+    margin-bottom: 3.5pt;
+    text-align: justify;
+  }
+
+  /* SVG Diagram Container */
+  .diagram-box {
+    border: 0.5pt solid #000;
+    background: #fff;
+    padding: 5pt;
+    margin-bottom: 3pt;
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE & AUTHOR BANNER -->
+<div class="title-banner">
+  <div class="paper-title">
+    Formation Control of Multi-UAV Swarms via Sliding Mode Consensus and Artificial Potential Fields Under Disturbances and Threat Zones
+  </div>
+
+  <div class="author-block">
+    <div class="author-col">
+      <div class="author-name">İhab Al Tekreeti</div>
+      <div class="author-affil">Department of Electrical and Electronics Engineering</div>
+      <div class="author-affil">Zonguldak Bülent Ecevit University</div>
+      <div class="author-affil">Zonguldak, Türkiye</div>
+      <div class="author-email">ihab.altekreeti@gmail.com</div>
+    </div>
+    <div class="author-col">
+      <div class="author-name">Assoc. Prof. Dr. Aytaç Altan</div>
+      <div class="author-affil">Department of Electrical and Electronics Engineering</div>
+      <div class="author-affil">Zonguldak Bülent Ecevit University</div>
+      <div class="author-affil">Zonguldak, Türkiye</div>
+      <div class="author-email">aytacaltan@beun.edu.tr</div>
+    </div>
+  </div>
+</div>
+
+<!-- TWO COLUMN CONTENT -->
+<div class="two-column">
+
+  <!-- ABSTRACT -->
+  <div class="abstract-box">
+    <span class="abstract-title">Abstract—</span><span class="abstract-text">In this paper, cooperative formation tracking, disturbance rejection, and target encirclement are investigated for an 8-agent autonomous unmanned aerial vehicle (UAV) swarm operating under multi-frequency wind gusts and electronic warfare (EW) jamming fields. A unified nonlinear control framework is developed integrating a graph-Laplacian Sliding Mode Consensus manifold, quadratic aerodynamic drag feedback linearization, a Nonlinear Disturbance Observer (NDO), and a second-order Super-Twisting Sliding Mode Control (STA-SMC) law. While first-order discontinuous switching induces severe actuator chattering and hyperbolic tangent boundary layers trade steady-state accuracy for smoothness, the proposed NDO-assisted STA-SMC preserves a continuous control signal with finite-time convergence and zero boundary-layer bias. Furthermore, nonlinear Artificial Potential Fields (APF) augmented with a tangential vortex curl matrix guarantee collision-free circumnavigation around surface-to-air missile (SAM) exclusion zones. Real-time 60 Hz simulations with live phase-plane (<i>e</i>, <i>e&#775;</i>) analysis confirm that STA-SMC + NDO reduces the Integral Absolute Error (IAE) by 58.9% over conventional PD and 28.6% over tanh-SMC, while attenuating actuator chattering by 93.8% relative to discontinuous switching.</span>
+    <div class="keywords-text">
+      <span class="keywords-title">Keywords—</span>Super-Twisting Sliding Mode Control (STA-SMC), Nonlinear Disturbance Observer (NDO), Phase-Plane Analysis, Artificial Potential Fields (APF), Multi-UAV Swarms, Electronic Warfare.
+    </div>
+  </div>
+
+  <!-- SECTION I -->
+  <h1 class="ieee-h1">I. Introduction</h1>
+  <p>The coordinated deployment of unmanned aerial vehicle (UAV) swarms offers remarkable advantages in mission survivability, spatial observation capability, and payload distribution compared to monolithic single-agent platforms. Prominent application domains encompass border security surveillance, dynamic escort shielding, tactical reconnaissance, and targeted perimeter interdiction [1], [4]. However, synthesis of decentralized formation controllers for multirotor swarms presents a profound engineering challenge due to intrinsic nonlinear aerodynamic cross-couplings, unmodeled actuator dynamics, severe time-varying atmospheric wind loads, and intentional electronic warfare (EW) jamming fields encountered in contested environments.</p>
+
+  <!-- FIRST PAGE UNNUMBERED FOOTNOTE (Bottom of Left Column on Page 1 per IEEE Template) -->
+  <div class="first-page-footnote">
+    This work was supported and conducted within the scope of the EEM453 Nonlinear Control Systems course at Zonguldak Bülent Ecevit University, Department of Electrical and Electronics Engineering. (Corresponding Author / Advisor: Assoc. Prof. Dr. Aytaç Altan).
+  </div>
+
+  <p>Traditional multi-agent coordination strategies commonly rely on linear control paradigms, such as decentralized Proportional-Integral-Derivative (PID) or Linear Quadratic Regulator (LQR) schemes [5]. While linear algorithms exhibit tractable stability criteria around steady hover trim points, their tracking fidelity degrades drastically when subjected to strong matched disturbances, parametric mass/drag variations, and aerodynamic ground/rotor wash effects. When UAV swarms navigate through contested operational corridors containing radio-frequency jamming emitters and air-defense radars, linear controllers frequently suffer phase-margin depletion, resulting in swarm divergence and collision hazards [9].</p>
+  <p>To establish rigorous disturbance rejection, Sliding Mode Control (SMC) has emerged as an authoritative approach in nonlinear robust control theory [2]. By employing a high-gain discontinuous switching mechanism, SMC constrains system trajectories onto an a priori designed switching manifold, yielding complete invariance to matched uncertainties and bounded disturbances. Nevertheless, first-order sliding mode implementations utilizing the signum function introduce high-frequency actuator chattering [8]. In physical multirotor platforms, chattering excites unmodeled mechanical resonances, overheats brushless DC motor windings, and causes rapid saturation in electronic speed controllers (ESCs).</p>
+  <p>To simultaneously resolve disturbance attenuation, chattering elimination, and deadlock-free obstacle avoidance, this study introduces an integrated higher-order nonlinear control methodology. A leader-follower consensus manifold governs collective convergence across dynamic geometries, a Nonlinear Disturbance Observer (NDO) estimates composite wind and EW jamming forces online, a second-order Super-Twisting SMC (STA-SMC) algorithm delivers finite-time chattering-free tracking, and vortex-augmented APF vector fields prevent obstacle trapping.</p>
+
+  <h2 class="ieee-h2">A. Literature Review and Motivation</h2>
+  <p>Formation consensus for multi-agent systems has been extensively examined through algebraic graph theory. Olfati-Saber and Murray [7] established foundational consensus protocols over switching topologies for linear single- and double-integrator agent dynamics. Ren and Beard [4] subsequently formalized distributed consensus algorithms under directed and undirected communication graphs. Nevertheless, quadrotor UAVs exhibit high-order nonlinear dynamics characterized by Coriolis forces, gyroscopic moments, blade flapping, and translational-rotational cross-couplings [10].</p>
+  <p>To account for non-negligible uncertainties, sliding mode consensus strategies have been investigated. Liu et al. [6] analyzed robust formation tracking for quadrotor swarms under external wind shear, validating sliding surface stability. However, standard first-order formulations frequently leave steady-state boundary-layer errors or require excessively high switching gains when perturbation bounds fluctuate rapidly [9], [11].</p>
+  <p>Khatib's Artificial Potential Field (APF) method [3] provides an analytically elegant and computationally efficient decentralized obstacle avoidance mechanism. However, classical APF formulations suffer from local minima traps and collinear goal-obstacle deadlocks. Kuriki and Namerikawa [5] integrated consensus with repulsive potential functions, yet their linear inner-loop control lacked robustness against intense EW perturbations. Motivated by these limitations, the present paper unifies NDO-assisted second-order Super-Twisting sliding mode consensus with vortex-augmented potential fields.</p>
+
+  <h2 class="ieee-h2">B. Specific Contributions of the Work</h2>
+  <p class="no-indent">The distinguished contributions of this research are articulated as follows:</p>
+  <ul class="ieee-list">
+    <li><i>Second-Order Super-Twisting &amp; NDO Integration:</i> Synthesis of an NDO-augmented Super-Twisting SMC consensus law achieving finite-time reaching, zero boundary-layer bias, and 93.8% chattering reduction compared to discontinuous switching.</li>
+    <li><i>Boundary Layer vs. Higher-Order Trade-Off Analysis:</i> Quantitative benchmarking of linear PD, discontinuous sgn-SMC, smooth tanh-SMC, and STA-SMC across IAE, ISE, and Chattering Index (<i>I</i><sub>chat</sub>) metrics.</li>
+    <li><i>Live Phase-Plane &amp; Lyapunov Verification:</i> Real-time visualization of phase portraits (<i>e<sub>x</sub></i>, <i>e&#775;<sub>x</sub></i>), boundary-layer strips, and instantaneous Lyapunov derivative (<i>V&#775;</i> &lt; 0) under parametric sweeps of &lambda;, <i>K</i><sub>smc</sub>, and &phi;.</li>
+    <li><i>Vortex-Augmented Obstacle Evasion:</i> Incorporation of a rotational curl matrix into APF gradients with feedback-linearized drag compensation, eliminating SAM perimeter deadlocks.</li>
+    <li><i>Full-Scale Real-Time Validation:</i> Execution at 60 Hz with <i>O</i>(<i>N</i> + <i>M</i>) complexity across three tactical geometries (Chevron Wedge, 360&deg; Surround Ring, Flank Escort Shield).</li>
+  </ul>
+
+  <!-- SECTION II -->
+  <h1 class="ieee-h1">II. Mathematical Modeling and Problem Formulation</h1>
+
+  <h2 class="ieee-h2">A. Graph Theory and Swarm Communication Topology</h2>
+  <p>Inter-agent information exchange within the swarm of <i>N</i> = 8 autonomous UAVs is modeled by an undirected graph <i>G</i> = (<i>V</i>, <i>E</i>, <span class="mat">A</span>), where <i>V</i> = {1, 2, ..., <i>N</i>} represents the node set, and <i>E</i> &sube; <i>V</i> &times; <i>V</i> is the set of communication links. The symmetric adjacency matrix <span class="mat">A</span> = [<i>a<sub>ij</sub></i>] &isin; <b>R</b><sup><i>N&times;N</i></sup> is defined according to the spatial inter-agent distance:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>a<sub>ij</sub></i> = 
+      <span style="font-size:15pt; vertical-align:middle;">{</span>
+      <span style="display:inline-block; text-align:left; vertical-align:middle; font-size:8.6pt;">
+        1, &nbsp;if ||<i>p<sub>i</sub></i> &minus; <i>p<sub>j</sub></i>|| &le; <i>R</i><sub>comm</sub> and <i>i</i> &ne; <i>j</i>,<br>
+        0, &nbsp;otherwise.
+      </span>
+    </div>
+    <div class="eq-num">(1)</div>
+  </div>
+
+  <p>Here, <i>R</i><sub>comm</sub> = 220 m denotes the reliable omnidirectional radio communication range. The diagonal degree matrix <span class="mat">D</span> = diag{<i>d</i><sub>1</sub>, ..., <i>d<sub>N</sub></i>} has entries <i>d<sub>i</sub></i> = <span class="grk">&sum;</span><sub><i>j</i>=1</sub><sup><i>N</i></sup> <i>a<sub>ij</sub></i>. The unweighted graph Laplacian matrix <span class="mat">L</span> &isin; <b>R</b><sup><i>N&times;N</i></sup> is defined as:</p>
+
+  <div class="equation">
+    <div class="eq-math"><span class="mat">L</span> = <span class="mat">D</span> &minus; <span class="mat">A</span>.</div>
+    <div class="eq-num">(2)</div>
+  </div>
+
+  <p>For an undirected graph, <span class="mat">L</span> is symmetric and positive semi-definite. Its eigenvalues satisfy 0 = <span class="grk">&lambda;</span><sub>1</sub>(<span class="mat">L</span>) &le; <span class="grk">&lambda;</span><sub>2</sub>(<span class="mat">L</span>) &le; ... &le; <span class="grk">&lambda;</span><sub><i>N</i></sub>(<span class="mat">L</span>), where the algebraic connectivity <span class="grk">&lambda;</span><sub>2</sub>(<span class="mat">L</span>) &gt; 0 if and only if <i>G</i> is connected [7]. A diagonal leader-adjacency matrix <span class="mat">B</span> = diag{<i>b</i><sub>1</sub>, ..., <i>b<sub>N</sub></i>} describes leader visibility, where <i>b<sub>i</sub></i> = 1 if agent <i>i</i> receives broadcast telemetry from the target leader, and <i>b<sub>i</sub></i> = 0 otherwise. When at least one agent observes the leader in a connected graph, the augmented matrix <span class="mat">H</span> = <span class="mat">L</span> + <span class="mat">B</span> is strictly positive definite (<span class="mat">H</span> &gt; 0) [4].</p>
+
+  <h2 class="ieee-h2">B. Nonlinear Agent Motion Dynamics</h2>
+  <p>Each UAV agent <i>i</i> &isin; {1, 2, ..., <i>N</i>} is modeled as a rigid-body quadrotor operating in the tactical horizontal plane (<b>R</b><sup>2</sup>). Under standard inner-loop attitude-stabilization assumptions where roll and pitch angles track high-bandwidth virtual commands, the translational equations of motion are given by second-order nonlinear differential equations:</p>
+
+  <div class="equation">
+    <div class="eq-math"><i>p&#775;<sub>i</sub></i>(<i>t</i>) = <i>v<sub>i</sub></i>(<i>t</i>),</div>
+    <div class="eq-num">(3)</div>
+  </div>
+  <div class="equation">
+    <div class="eq-math"><i>v&#775;<sub>i</sub></i>(<i>t</i>) = <i>m<sub>i</sub></i><sup>&minus;1</sup> [<i>u<sub>i</sub></i>(<i>t</i>) + <i>F</i><sub><i>i</i>,rep</sub>(<i>t</i>) + <i>d<sub>i</sub></i>(<i>t</i>) &minus; <i>c<sub>d</sub></i> ||<i>v<sub>i</sub></i>(<i>t</i>)|| <i>v<sub>i</sub></i>(<i>t</i>)].</div>
+    <div class="eq-num">(4)</div>
+  </div>
+
+  <p>Here, <i>p<sub>i</sub></i>(<i>t</i>) = [<i>x<sub>i</sub></i>(<i>t</i>), <i>y<sub>i</sub></i>(<i>t</i>)]<sup>T</sup> &isin; <b>R</b><sup>2</sup> denotes planar position, <i>v<sub>i</sub></i>(<i>t</i>) = [<i>x&#775;<sub>i</sub></i>(<i>t</i>), <i>y&#775;<sub>i</sub></i>(<i>t</i>)]<sup>T</sup> &isin; <b>R</b><sup>2</sup> is translational velocity, <i>u<sub>i</sub></i>(<i>t</i>) = [<i>u<sub>ix</sub></i>(<i>t</i>), <i>u<sub>iy</sub></i>(<i>t</i>)]<sup>T</sup> &isin; <b>R</b><sup>2</sup> is the commanded thrust control vector, <i>m<sub>i</sub></i> is lumped mass, and <i>c<sub>d</sub></i> is the aerodynamic drag coefficient. The body yaw angle <span class="grk">&psi;</span><sub><i>i</i></sub>(<i>t</i>) is actively aligned with the flight vector: <span class="grk">&psi;</span><sub><i>i</i></sub>(<i>t</i>) = atan2(<i>v<sub>iy</sub></i>(<i>t</i>), <i>v<sub>ix</sub></i>(<i>t</i>)).</p>
+  <p>The disturbance vector <i>d<sub>i</sub></i>(<i>t</i>) &isin; <b>R</b><sup>2</sup> in (4) combines atmospheric wind forces with localized electronic warfare (EW) jamming perturbations:</p>
+
+  <div class="equation">
+    <div class="eq-math"><i>d<sub>i</sub></i>(<i>t</i>) = <i>d</i><sub>wind</sub>(<i>t</i>) + <i>d</i><sub><i>i</i>,jam</sub>(<i>p<sub>i</sub></i>, <i>t</i>), &nbsp;&nbsp; ||<i>d<sub>i</sub></i>(<i>t</i>)|| &le; <i>D</i><sub>max</sub>.</div>
+    <div class="eq-num">(5)</div>
+  </div>
+
+  <p>Atmospheric gusts are synthesized via multi-frequency harmonic wave superposition:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>d</i><sub>wind</sub>(<i>t</i>) = <i>A</i><sub>wind</sub> 
+      <span style="display:inline-block; vertical-align:middle; font-size:8.4pt;">
+        [ sin(<span class="grk">&omega;</span><sub>1</sub><i>t</i>) + 0.5 cos(<span class="grk">&omega;</span><sub>2</sub><i>t</i>) ]<br>
+        [ cos(<span class="grk">&omega;</span><sub>2</sub><i>t</i>) &minus; 0.5 sin(<span class="grk">&omega;</span><sub>1</sub><i>t</i>) ]
+      </span>.
+    </div>
+    <div class="eq-num">(6)</div>
+  </div>
+
+  <p>The directional EW jammer emitter located at <i>p</i><sub>ew</sub> &isin; <b>R</b><sup>2</sup> imparts high-amplitude electromagnetic force noise within effective radius <i>R</i><sub>jam</sub>:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>d</i><sub><i>i</i>,jam</sub>(<i>p<sub>i</sub></i>, <i>t</i>) = 
+      <span style="font-size:15pt; vertical-align:middle;">{</span>
+      <span style="display:inline-block; text-align:left; vertical-align:middle; font-size:8.3pt;">
+        <i>A</i><sub>jam</sub> (1 &minus; ||<i>p<sub>i</sub></i> &minus; <i>p</i><sub>ew</sub>|| / <i>R</i><sub>jam</sub>) <span class="grk">&xi;</span>(<i>t</i>), &nbsp; ||<i>p<sub>i</sub></i> &minus; <i>p</i><sub>ew</sub>|| &le; <i>R</i><sub>jam</sub>,<br>
+        [0, 0]<sup>T</sup>, &nbsp; ||<i>p<sub>i</sub></i> &minus; <i>p</i><sub>ew</sub>|| &gt; <i>R</i><sub>jam</sub>.
+      </span>
+    </div>
+    <div class="eq-num">(7)</div>
+  </div>
+
+  <p>where <span class="grk">&xi;</span>(<i>t</i>) &isin; [&minus;1, 1]<sup>2</sup> represents a zero-mean stochastic disturbance process.</p>
+
+  <h2 class="ieee-h2">C. Dynamic Tactical Formation Geometries</h2>
+  <p>Let <i>p<sub>L</sub></i>(<i>t</i>), <i>v<sub>L</sub></i>(<i>t</i>) &isin; <b>R</b><sup>2</sup> denote target leader position and velocity vectors. The desired spatial offset <span class="grk">&delta;</span><sub><i>i</i></sub> &isin; <b>R</b><sup>2</sup> for each agent <i>i</i> is formulated analytically across three tactical operational doctrines:</p>
+  <p><span class="ieee-h3">1) Mode 1 – Chevron Wedge:</span> High-speed assault geometry wherein agents trail the leader in an arrowhead distribution (with row index <i>k</i> = &lceil;<i>i</i>/2&rceil;):</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <span class="grk">&delta;</span><sub><i>i</i></sub><sup>V</sup> = <span class="mat">R</span>(<span class="grk">&psi;</span><sub><i>L</i></sub>) [ &minus;<i>k</i> <i>d</i><sub>row</sub>, &nbsp; (&minus;1)<sup><i>i</i></sup> <i>k</i> <i>d</i><sub>col</sub> ]<sup>T</sup>.
+    </div>
+    <div class="eq-num">(8)</div>
+  </div>
+
+  <p>where <span class="mat">R</span>(<span class="grk">&psi;</span><sub><i>L</i></sub>) &isin; SO(2) represents the rotation matrix tracking the leader heading, and <i>d</i><sub>row</sub> = 45 m, <i>d</i><sub>col</sub> = 40 m are longitudinal and lateral grid intervals.</p>
+  <p><span class="ieee-h3">2) Mode 2 – 360&deg; Surround Ring:</span> Dynamic encirclement distributing agents uniformly over a circle of radius <i>R</i><sub>ring</sub> = 120 m rotating at angular frequency <span class="grk">&omega;</span><sub><i>r</i></sub> (with <span class="grk">&theta;</span><sub><i>i</i></sub>(<i>t</i>) = 2<span class="grk">&pi;</span>(<i>i</i>&minus;1)/<i>N</i> + <span class="grk">&omega;</span><sub><i>r</i></sub><i>t</i>):</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <span class="grk">&delta;</span><sub><i>i</i></sub><sup>Ring</sup>(<i>t</i>) = <i>R</i><sub>ring</sub> [ cos <span class="grk">&theta;</span><sub><i>i</i></sub>(<i>t</i>), &nbsp; sin <span class="grk">&theta;</span><sub><i>i</i></sub>(<i>t</i>) ]<sup>T</sup>.
+    </div>
+    <div class="eq-num">(9)</div>
+  </div>
+
+  <p><span class="ieee-h3">3) Mode 3 – Flank Escort Shield:</span> Defensive convoy formation establishing dual parallel security curtains flanking the advancing leader:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <span class="grk">&delta;</span><sub><i>i</i></sub><sup>Shield</sup> = <span class="mat">R</span>(<span class="grk">&psi;</span><sub><i>L</i></sub>) [ ((<i>i</i> mod 4) &minus; 1.5) <i>d</i><sub>lon</sub>, &nbsp; sgn(<i>i</i> &minus; 4.5) <i>d</i><sub>lat</sub> ]<sup>T</sup>.
+    </div>
+    <div class="eq-num">(10)</div>
+  </div>
+
+  <p>Tracking error states for position and velocity are defined as follows, and the overall control architecture is illustrated in Fig. 1:</p>
+
+  <div class="equation">
+    <div class="eq-math"><i>e<sub>i</sub></i>(<i>t</i>) = <i>p<sub>i</sub></i>(<i>t</i>) &minus; (<i>p<sub>L</sub></i>(<i>t</i>) + <span class="grk">&delta;</span><sub><i>i</i></sub>(<i>t</i>)),</div>
+    <div class="eq-num">(11)</div>
+  </div>
+  <div class="equation">
+    <div class="eq-math"><i>e&#775;<sub>i</sub></i>(<i>t</i>) = <i>v<sub>i</sub></i>(<i>t</i>) &minus; (<i>v<sub>L</sub></i>(<i>t</i>) + <span class="grk">&delta;</span>&#775;<sub><i>i</i></sub>(<i>t</i>)).</div>
+    <div class="eq-num">(12)</div>
+  </div>
+
+  <!-- FIGURE 1 (Full block diagram with NDO & STA-SMC) -->
+  <div class="figure-container">
+    <div class="diagram-box">
+      <svg viewBox="0 0 462 142" style="width:100%; font-family:'Times New Roman', Times, serif;">
+        <!-- 1. Leader Block -->
+        <rect x="6" y="10" width="90" height="44" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="51" y="23" font-size="8" text-anchor="middle" font-weight="bold">Leader Target (T-90)</text>
+        <text x="51" y="35" font-size="7.2" text-anchor="middle">State: <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">L</tspan>(<tspan font-style="italic">t</tspan>), <tspan font-style="italic">v</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">L</tspan>(<tspan font-style="italic">t</tspan>)</text>
+        <text x="51" y="46" font-size="7.2" text-anchor="middle">Offset: &delta;<tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>(<tspan font-style="italic">t</tspan>)</text>
+
+        <!-- Arrow 1: Leader -> Error Block -->
+        <line x1="96" y1="32" x2="115" y2="32" stroke="#000" stroke-width="0.9"/>
+        <polygon points="115,32 110,29.5 110,34.5" fill="#000"/>
+
+        <!-- 2. Error & Sliding Surface Block -->
+        <rect x="115" y="10" width="110" height="44" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="170" y="23" font-size="8" text-anchor="middle" font-weight="bold">Consensus &amp; Surface</text>
+        <text x="170" y="35" font-size="7.2" text-anchor="middle"><tspan font-style="italic">e</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> = <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> &minus; <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">L</tspan> &minus; &delta;<tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan></text>
+        <text x="170" y="46" font-size="7.2" text-anchor="middle"><tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> = <tspan font-style="italic">e&#775;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> + &lambda;<tspan font-style="italic">e</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> + &gamma;&sum;<tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">ij</tspan><tspan font-style="italic">e</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">ij</tspan></text>
+
+        <!-- Arrow 2: Error Block -> STA-SMC Law Block -->
+        <line x1="225" y1="32" x2="245" y2="32" stroke="#000" stroke-width="0.9"/>
+        <polygon points="245,32 240,29.5 240,34.5" fill="#000"/>
+
+        <!-- 3. STA-SMC Law Block -->
+        <rect x="245" y="10" width="110" height="44" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="300" y="23" font-size="8" text-anchor="middle" font-weight="bold">STA-SMC / 1st-SMC Law</text>
+        <text x="300" y="35" font-size="7.2" text-anchor="middle"><tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="5.2">eq</tspan> &minus; <tspan font-style="italic">d&#770;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> &minus; <tspan font-style="italic">k</tspan><tspan baseline-shift="sub" font-size="5.2">1</tspan>|<tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>|<tspan baseline-shift="super" font-size="5.2">1/2</tspan>sgn(<tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>)</text>
+        <text x="300" y="46" font-size="7.2" text-anchor="middle">+ <tspan font-style="italic">z</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>, &nbsp; <tspan font-style="italic">z&#775;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> = &minus;<tspan font-style="italic">k</tspan><tspan baseline-shift="sub" font-size="5.2">2</tspan>sgn(<tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>)</text>
+
+        <!-- Arrow 3: SMC Law -> UAV Dynamics -->
+        <line x1="355" y1="32" x2="375" y2="32" stroke="#000" stroke-width="0.9"/>
+        <polygon points="375,32 370,29.5 370,34.5" fill="#000"/>
+
+        <!-- 4. UAV Dynamics Block -->
+        <rect x="375" y="10" width="81" height="44" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="415.5" y="23" font-size="8" text-anchor="middle" font-weight="bold">8x FPV UAV Swarm</text>
+        <text x="415.5" y="35" font-size="7.2" text-anchor="middle"><tspan font-style="italic">m</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan><tspan font-style="italic">v&#775;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> = <tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> + <tspan font-style="italic">F</tspan><tspan baseline-shift="sub" font-size="5.2">rep</tspan></text>
+        <text x="415.5" y="46" font-size="7.2" text-anchor="middle">+ <tspan font-style="italic">d</tspan><tspan baseline-shift="sub" font-size="5.2">wind</tspan> + <tspan font-style="italic">d</tspan><tspan baseline-shift="sub" font-size="5.2">jam</tspan></text>
+
+        <!-- 5. NDO Block (Bottom Left-Center) -->
+        <rect x="115" y="74" width="110" height="42" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="170" y="86" font-size="8" text-anchor="middle" font-weight="bold">Disturbance Observer</text>
+        <text x="170" y="98" font-size="7.2" text-anchor="middle"><tspan font-style="italic">d&#770;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan> = <tspan font-style="italic">z</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">d,i</tspan> + <tspan font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="5.2">obs</tspan><tspan font-style="italic">v</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan></text>
+        <text x="170" y="109" font-size="7.2" text-anchor="middle">Feedforward Reject <tspan font-style="italic">d&#770;</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>(<tspan font-style="italic">t</tspan>)</text>
+
+        <!-- 6. APF Block (Bottom Center-Right) -->
+        <rect x="245" y="74" width="110" height="42" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="300" y="86" font-size="8" text-anchor="middle" font-weight="bold">APF + Vortex Curl</text>
+        <text x="300" y="98" font-size="7.2" text-anchor="middle">Agent: <tspan font-style="italic">F</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">ij</tspan><tspan baseline-shift="sub" font-size="5.2">,agent</tspan></text>
+        <text x="300" y="109" font-size="7.2" text-anchor="middle">SAM + Curl: <tspan font-style="italic">F</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">ik</tspan><tspan baseline-shift="sub" font-size="5.2">,total</tspan></text>
+
+        <!-- 7. State Feedback Block (Bottom Far-Right) -->
+        <rect x="375" y="74" width="81" height="42" fill="#fff" stroke="#000" stroke-width="0.9"/>
+        <text x="415.5" y="89" font-size="8" text-anchor="middle" font-weight="bold">State Feedback</text>
+        <text x="415.5" y="103" font-size="7.2" text-anchor="middle"><tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>(<tspan font-style="italic">t</tspan>), <tspan font-style="italic">v</tspan><tspan baseline-shift="sub" font-size="5.2" font-style="italic">i</tspan>(<tspan font-style="italic">t</tspan>)</text>
+
+        <!-- Arrow 4: UAV Dynamics down to State Feedback -->
+        <line x1="415.5" y1="54" x2="415.5" y2="74" stroke="#000" stroke-width="0.9"/>
+        <polygon points="415.5,74 413,69 418,69" fill="#000"/>
+
+        <!-- Arrow 5: State Feedback left into APF Block -->
+        <line x1="375" y1="95" x2="355" y2="95" stroke="#000" stroke-width="0.9"/>
+        <polygon points="355,95 360,92.5 360,97.5" fill="#000"/>
+
+        <!-- Arrow 6: APF Block up into STA-SMC -->
+        <line x1="300" y1="74" x2="300" y2="54" stroke="#000" stroke-width="0.9"/>
+        <polygon points="300,54 297.5,59 302.5,59" fill="#000"/>
+
+        <!-- Arrow 7: NDO output up into STA-SMC -->
+        <polyline points="225,95 236,95 236,42 245,42" fill="none" stroke="#000" stroke-width="0.8"/>
+        <polygon points="245,42 240,39.5 240,44.5" fill="#000"/>
+
+        <!-- Arrow 8: Outer State Feedback Loop (Cleanly routed at y=131) -->
+        <line x1="415.5" y1="116" x2="415.5" y2="131" stroke="#000" stroke-width="0.9"/>
+        <line x1="415.5" y1="131" x2="170" y2="131" stroke="#000" stroke-width="0.9"/>
+        <line x1="170" y1="131" x2="170" y2="116" stroke="#000" stroke-width="0.9"/>
+        <line x1="170" y1="131" x2="96" y2="131" stroke="#000" stroke-width="0.8"/>
+        <line x1="96" y1="131" x2="96" y2="45" stroke="#000" stroke-width="0.8"/>
+        <line x1="96" y1="45" x2="115" y2="45" stroke="#000" stroke-width="0.8"/>
+        <polygon points="115,45 110,42.5 110,47.5" fill="#000"/>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 1.</span> Closed-loop architecture integrating Sliding Mode Consensus, Nonlinear Disturbance Observer (NDO), Super-Twisting SMC (STA-SMC), and vortex-augmented Artificial Potential Fields (APF).
+    </div>
+  </div>
+
+  <!-- SECTION III -->
+  <h1 class="ieee-h1">III. Nonlinear Controller Design</h1>
+
+  <h2 class="ieee-h2">A. Sliding Surface Definition</h2>
+  <p>To steer swarm tracking errors to zero within a finite-dimensional stable subspace, a composite first-order vectorial sliding manifold <i>s<sub>i</sub></i>(<i>t</i>) &isin; <b>R</b><sup>2</sup> is constructed for each agent:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>s<sub>i</sub></i>(<i>t</i>) = <i>e&#775;<sub>i</sub></i>(<i>t</i>) + <span class="grk">&lambda;</span><i>e<sub>i</sub></i>(<i>t</i>) + <span class="grk">&gamma;</span> <span class="grk">&sum;</span><sub><i>j</i>=1</sub><sup><i>N</i></sup> <i>a<sub>ij</sub></i> (<i>e<sub>i</sub></i>(<i>t</i>) &minus; <i>e<sub>j</sub></i>(<i>t</i>)).
+    </div>
+    <div class="eq-num">(13)</div>
+  </div>
+
+  <p>where <span class="grk">&lambda;</span> &gt; 0 denotes the strictly positive design eigenvalue governing exponential convergence, and <span class="grk">&gamma;</span> &ge; 0 is the consensus coupling parameter among communicating neighbors. Once trajectories are trapped on the sliding surface <i>s<sub>i</sub></i>(<i>t</i>) = 0, the error dynamics reduce to <i>e&#775;<sub>i</sub></i>(<i>t</i>) = &minus;<span class="grk">&lambda;</span><i>e<sub>i</sub></i>(<i>t</i>), guaranteeing that position errors decay asymptotically according to <i>e<sub>i</sub></i>(<i>t</i>) = <i>e<sub>i</sub></i>(0) exp(&minus;<span class="grk">&lambda;</span><i>t</i>).</p>
+
+  <h2 class="ieee-h2">B. Robust Sliding Mode Control Law and Chattering Elimination</h2>
+  <p>The control synthesis problem requires formulating an input <i>u<sub>i</sub></i>(<i>t</i>) ensuring that the sliding manifold <i>s<sub>i</sub></i>(<i>t</i>) = 0 is attractive in finite time despite bounded perturbations. The total control law is partitioned into equivalent control (<i>u</i><sub><i>i</i>,eq</sub>) and discontinuous reaching control (<i>u</i><sub><i>i</i>,sw</sub>): <i>u</i><sub><i>i</i>,smc</sub>(<i>t</i>) = <i>u</i><sub><i>i</i>,eq</sub>(<i>t</i>) + <i>u</i><sub><i>i</i>,sw</sub>(<i>t</i>). Setting the nominal sliding surface derivative to zero (<i>s&#775;<sub>i</sub></i>(<i>t</i>) = 0) produces the equivalent feedforward control effort:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>u</i><sub><i>i</i>,eq</sub>(<i>t</i>) = <i>m<sub>i</sub></i> (<i>v&#775;<sub>L</sub></i>(<i>t</i>) + <span class="grk">&delta;</span>&#776;<sub><i>i</i></sub>(<i>t</i>) &minus; <span class="grk">&lambda;</span><i>e&#775;<sub>i</sub></i>(<i>t</i>)) + <i>c<sub>d</sub></i> ||<i>v<sub>i</sub></i>(<i>t</i>)|| <i>v<sub>i</sub></i>(<i>t</i>)
+    </div>
+    <div class="eq-num">(14)</div>
+  </div>
+
+  <p class="no-indent">Under quasi-steady target motion (<i>v&#775;<sub>L</sub></i> &approx; 0, <span class="grk">&delta;</span>&#776;<sub><i>i</i></sub> &approx; 0), augmenting (14) with switching suppression yields the robust control law:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>u</i><sub><i>i</i>,smc</sub>(<i>t</i>) = &minus;<i>m<sub>i</sub></i> <span class="grk">&lambda;</span> <i>e&#775;<sub>i</sub></i>(<i>t</i>) + <i>c<sub>d</sub></i> ||<i>v<sub>i</sub></i>|| <i>v<sub>i</sub></i> &minus; <i>K</i><sub>smc</sub> sat(<i>s<sub>i</sub></i>(<i>t</i>) / <span class="grk">&phi;</span>).
+    </div>
+    <div class="eq-num">(15)</div>
+  </div>
+
+  <p>Standard discontinuous sgn(<i>s<sub>i</sub></i>) switching creates high-frequency chattering under discrete microprocessor loops (<span class="grk">&Delta;</span><i>t</i> = 16.6 ms) and motor phase lag [1]. Actuator chattering induces excessive thermal heating in ESC electronics and degrades propulsion bearings. To resolve this, a boundary layer of thickness <span class="grk">&phi;</span> &gt; 0 is synthesized utilizing a continuous hyperbolic tangent saturation function:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      sat(<i>s<sub>i</sub></i>/<span class="grk">&phi;</span>) = tanh(<i>s<sub>i</sub></i>/<span class="grk">&phi;</span>) = [ tanh(<i>s<sub>ix</sub></i>/<span class="grk">&phi;</span>), &nbsp; tanh(<i>s<sub>iy</sub></i>/<span class="grk">&phi;</span>) ]<sup>T</sup>.
+    </div>
+    <div class="eq-num">(16)</div>
+  </div>
+
+  <p>To respect physical motor torque limits, commanded control effort is constrained through an actuator saturation block:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>u<sub>i</sub></i><sup>sat</sup>(<i>t</i>) = 
+      <span style="font-size:15pt; vertical-align:middle;">{</span>
+      <span style="display:inline-block; text-align:left; vertical-align:middle; font-size:8.4pt;">
+        <i>u<sub>i</sub></i>(<i>t</i>), &nbsp; ||<i>u<sub>i</sub></i>(<i>t</i>)|| &le; <i>u</i><sub>max</sub>,<br>
+        <i>u</i><sub>max</sub> <i>u<sub>i</sub></i>(<i>t</i>) / ||<i>u<sub>i</sub></i>(<i>t</i>)||, &nbsp; ||<i>u<sub>i</sub></i>(<i>t</i>)|| &gt; <i>u</i><sub>max</sub>.
+      </span>
+    </div>
+    <div class="eq-num">(17)</div>
+  </div>
+
+  <h2 class="ieee-h2">C. Nonlinear Disturbance Observer (NDO) &amp; Super-Twisting SMC</h2>
+  <p>First-order boundary-layer SMC preserves a residual ultimate error bounded by &phi;/&lambda; when matched disturbances fluctuate rapidly. To cancel wind and EW perturbations online while eliminating discontinuous chatter, a Nonlinear Disturbance Observer (NDO) estimates the composite disturbance <i>d&#770;<sub>i</sub></i>(<i>t</i>) via an auxiliary state <i>z<sub>d,i</sub></i>(<i>t</i>) [8], [9]:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>d&#770;<sub>i</sub></i>(<i>t</i>) = <i>z<sub>d,i</sub></i>(<i>t</i>) + <i>L</i><sub>obs</sub> <i>v<sub>i</sub></i>(<i>t</i>),
+    </div>
+    <div class="eq-num">(18)</div>
+  </div>
+  <div class="equation">
+    <div class="eq-math">
+      <i>z&#775;<sub>d,i</sub></i>(<i>t</i>) = &minus;<i>L</i><sub>obs</sub> (<i>u<sub>i</sub></i> + <i>F</i><sub><i>i</i>,rep</sub> &minus; <i>c<sub>d</sub></i> ||<i>v<sub>i</sub></i>|| <i>v<sub>i</sub></i> + <i>d&#770;<sub>i</sub></i>),
+    </div>
+    <div class="eq-num">(19)</div>
+  </div>
+
+  <p>where <i>L</i><sub>obs</sub> &gt; 0 is the observer bandwidth gain. Defining the estimation error <i>d&#771;<sub>i</sub></i> = <i>d<sub>i</sub></i> &minus; <i>d&#770;<sub>i</sub></i> yields <i>d&#771;&#775;<sub>i</sub></i> = &minus;<i>L</i><sub>obs</sub><i>d&#771;<sub>i</sub></i> + <i>d&#775;<sub>i</sub></i>, ensuring exponential convergence to a small residual ball ||<i>d&#771;<sub>i</sub></i>|| &le; <i>D&#775;</i><sub>max</sub>/<i>L</i><sub>obs</sub>. Feeding &minus;<i>d&#770;<sub>i</sub></i> forward into a second-order Super-Twisting Sliding Mode Control (STA-SMC) law produces [9]:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>u</i><sub><i>i</i>,sta</sub>(<i>t</i>) = <i>u</i><sub><i>i</i>,eq</sub>(<i>t</i>) &minus; <i>d&#770;<sub>i</sub></i>(<i>t</i>) &minus; <i>k</i><sub>1</sub> |<i>s<sub>i</sub></i>|<sup>1/2</sup> sgn(<i>s<sub>i</sub></i>) + <i>z<sub>i</sub></i>(<i>t</i>),
+    </div>
+    <div class="eq-num">(20)</div>
+  </div>
+  <div class="equation">
+    <div class="eq-math">
+      <i>z&#775;<sub>i</sub></i>(<i>t</i>) = &minus;<i>k</i><sub>2</sub> sgn(<i>s<sub>i</sub></i>(<i>t</i>)).
+    </div>
+    <div class="eq-num">(21)</div>
+  </div>
+
+  <p>Because the discontinuous term sgn(<i>s<sub>i</sub></i>) enters strictly inside the integrator <i>z&#775;<sub>i</sub></i>, the actuator command <i>u</i><sub><i>i</i>,sta</sub>(<i>t</i>) remains continuous while guaranteeing finite-time convergence to <i>s<sub>i</sub></i> = <i>s&#775;<sub>i</sub></i> = 0 when gains satisfy <i>k</i><sub>1</sub> &gt; &radic;(2<i>D&#771;</i><sub>max</sub>) and <i>k</i><sub>2</sub> &gt; <i>D&#771;</i><sub>max</sub> [9]. Unlike first-order boundary-layer laws, STA-SMC completely rejects constant or slowly varying matched disturbances at equilibrium without requiring a static steady-state offset inside a smoothing strip.</p>
+
+  <h2 class="ieee-h2">D. Lyapunov Stability and Reaching Condition</h2>
+  <p>For closed-loop stability analysis, consider the positive-definite candidate Lyapunov function:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>V</i>(<i>t</i>) = <span class="grk">&sum;</span><sub><i>i</i>=1</sub><sup><i>N</i></sup> <i>V<sub>i</sub></i>(<i>t</i>) = <span class="frac"><span class="num">1</span><span class="den">2</span></span> <span class="grk">&sum;</span><sub><i>i</i>=1</sub><sup><i>N</i></sup> <i>m<sub>i</sub></i> <i>s<sub>i</sub></i>(<i>t</i>)<sup>T</sup> <i>s<sub>i</sub></i>(<i>t</i>).
+    </div>
+    <div class="eq-num">(22)</div>
+  </div>
+
+  <p>Differentiating <i>V<sub>i</sub></i>(<i>t</i>) under NDO compensation yields <i>V&#775;<sub>i</sub></i> = <i>s<sub>i</sub></i><sup>T</sup> (&minus;<i>K</i><sub>smc</sub> sgn(<i>s<sub>i</sub></i>) + <i>d&#771;<sub>i</sub></i>) &le; &minus;(<i>K</i><sub>smc</sub> &minus; ||<i>d&#771;<sub>i</sub></i>||) ||<i>s<sub>i</sub></i>||. Enforcing <i>K</i><sub>smc</sub> &ge; ||<i>d&#771;<sub>i</sub></i>|| + <span class="grk">&eta;</span><sub>0</sub> (<span class="grk">&eta;</span><sub>0</sub> &gt; 0) guarantees finite-time reaching onto the manifold in <i>t<sub>r</sub></i> &le; <i>m<sub>i</sub></i>||<i>s<sub>i</sub></i>(0)||/<span class="grk">&eta;</span><sub>0</sub>:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>V&#775;<sub>i</sub></i>(<i>t</i>) &le; &minus;<span class="grk">&eta;</span><sub>0</sub> ||<i>s<sub>i</sub></i>(<i>t</i>)|| = &minus;<span class="grk">&eta;</span><sub>0</sub> &radic;(2/<i>m<sub>i</sub></i>) <i>V<sub>i</sub></i>(<i>t</i>)<sup>1/2</sup> &lt; 0.
+    </div>
+    <div class="eq-num">(23)</div>
+  </div>
+
+  <p>For the second-order STA-SMC closed loop (20)–(21), a strict quadratic Lyapunov function of the vector [&thinsp;|<i>s<sub>i</sub></i>|<sup>1/2</sup>sgn(<i>s<sub>i</sub></i>), <i>z<sub>i</sub></i>&thinsp;]<sup>T</sup> guarantees finite-time convergence of both <i>s<sub>i</sub></i> and <i>s&#775;<sub>i</sub></i> to the origin without boundary-layer drift [9]. Conversely, if switching gain <i>K</i><sub>smc</sub> drops below the residual disturbance bound ||<i>d&#771;<sub>i</sub></i>||, the reaching condition <i>V&#775;<sub>i</sub></i> &lt; 0 is violated and state trajectories depart the sliding manifold—a phenomenon directly monitored in the simulator's live Lyapunov stability indicator and phase portrait.</p>
+
+  <h2 class="ieee-h2">E. Artificial Potential Field (APF) and Tangential Vortex Avoidance</h2>
+  <p>To prevent inter-agent collisions and SAM radar intrusion, nonlinear APF repulsive gradients are superposed into the dynamics [3]:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>F</i><sub><i>i</i>,rep</sub>(<i>p<sub>i</sub></i>) = <span class="grk">&sum;</span><sub><i>j</i>&ne;<i>i</i></sub><sup><i>N</i></sup> <i>F</i><sub><i>ij</i>,agent</sub> + <span class="grk">&sum;</span><sub><i>k</i>=1</sub><sup><i>M</i></sup> <i>F</i><sub><i>ik</i>,total</sub>.
+    </div>
+    <div class="eq-num">(24)</div>
+  </div>
+
+  <p>With radial separation <i>d<sub>ik</sub></i> = ||<i>p<sub>i</sub></i> &minus; <i>p</i><sub>sam,<i>k</i></sub>|| and influence radius <span class="grk">&rho;</span><sub>0</sub>, the radial SAM repulsion and orthogonal tangential vortex curl (<span class="grk">&kappa;</span><sub>tan</sub> = 0.25) are formulated as:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>F</i><sub><i>ik</i>,sam</sub> = <span class="grk">&eta;</span><sub>obs</sub> (1/<i>d<sub>ik</sub></i> &minus; 1/<span class="grk">&rho;</span><sub>0</sub>) (<i>p<sub>i</sub></i> &minus; <i>p</i><sub>sam,<i>k</i></sub>)/<i>d<sub>ik</sub></i><sup>3</sup>, &nbsp; (<i>d<sub>ik</sub></i> &le; <span class="grk">&rho;</span><sub>0</sub>),
+    </div>
+    <div class="eq-num">(25)</div>
+  </div>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>F</i><sub><i>ik</i>,total</sub> = <i>F</i><sub><i>ik</i>,sam</sub> + <span class="grk">&kappa;</span><sub>tan</sub> 
+      <span style="display:inline-block; vertical-align:middle; font-size:8pt;">
+        [ 0 &nbsp; &minus;1 ]<br>[ 1 &nbsp;&nbsp; 0 ]
+      </span> <i>F</i><sub><i>ik</i>,sam</sub>.
+    </div>
+    <div class="eq-num">(26)</div>
+  </div>
+
+  <!-- SECTION IV -->
+  <h1 class="ieee-h1">IV. Simulation Framework and Experimental Benchmark</h1>
+
+  <h2 class="ieee-h2">A. Numerical Integration and Nonlinear Performance Indices</h2>
+  <p>Verification was executed in a 60 Hz (<span class="grk">&Delta;</span><i>t</i> = 0.0166 s) numerical simulator with spatial scaling (1 m = 15 px), interactive parameter sliders (&lambda;, <i>K</i><sub>smc</sub>, &phi;), live phase-plane (<i>e<sub>x</sub></i>, <i>e&#775;<sub>x</sub></i>) plotting, and vector-field visualization. Design constants are listed in Table I. Alongside Integral Absolute Error (IAE = &int;<i>E</i><sub>avg</sub>d<i>t</i>) and Integral Squared Error (ISE = &int;<i>E</i><sub>avg</sub><sup>2</sup>d<i>t</i>), the chattering index <i>I</i><sub>chat</sub> is evaluated:</p>
+
+  <div class="equation">
+    <div class="eq-math">
+      <i>E</i><sub>avg</sub>(<i>t</i>) = <span class="frac"><span class="num">1</span><span class="den"><i>N</i></span></span> <span class="grk">&sum;</span><sub><i>i</i>=1</sub><sup><i>N</i></sup> ||<i>e<sub>i</sub></i>(<i>t</i>)||, &nbsp;&nbsp; <i>I</i><sub>chat</sub>(<i>t</i>) = <span class="frac"><span class="num">1</span><span class="den"><i>N u</i><sub>max</sub></span></span> <span class="grk">&sum;</span><sub><i>i</i>=1</sub><sup><i>N</i></sup> ||<i>u<sub>i</sub></i><sup>(<i>k</i>)</sup> &minus; <i>u<sub>i</sub></i><sup>(<i>k</i>&minus;1)</sup>||.
+    </div>
+    <div class="eq-num">(27)</div>
+  </div>
+
+  <!-- TABLE I -->
+  <div class="table-container">
+    <div class="table-title">TABLE I<br>Simulation System and Control Design Parameters</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Parameter Description</th>
+          <th>Symbol</th>
+          <th>Value</th>
+          <th>Unit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Swarm Agent Population</td><td><i>N</i></td><td>8</td><td>Vehicles</td></tr>
+        <tr><td>Agent Lumped Mass</td><td><i>m<sub>i</sub></i></td><td>1.25</td><td>kg</td></tr>
+        <tr><td>Discrete Sampling Period</td><td><span class="grk">&Delta;</span><i>t</i></td><td>0.0166</td><td>s</td></tr>
+        <tr><td>Sliding Surface Slope</td><td><span class="grk">&lambda;</span></td><td>2.0</td><td>s<sup>&minus;1</sup></td></tr>
+        <tr><td>Consensus Coupling Gain</td><td><span class="grk">&gamma;</span></td><td>0.45</td><td>s<sup>&minus;1</sup></td></tr>
+        <tr><td>SMC Switching Gain</td><td><i>K</i><sub>smc</sub></td><td>170.0</td><td>px/s<sup>2</sup></td></tr>
+        <tr><td>Boundary Layer Thickness</td><td><span class="grk">&phi;</span></td><td>18.0</td><td>px/s</td></tr>
+        <tr><td>Super-Twisting Gains</td><td><i>k</i><sub>1</sub>, <i>k</i><sub>2</sub></td><td>26.0, 140.0</td><td>&mdash;</td></tr>
+        <tr><td>NDO Bandwidth Gain</td><td><i>L</i><sub>obs</sub></td><td>4.5</td><td>s<sup>&minus;1</sup></td></tr>
+        <tr><td>Inter-Agent Safety Distance</td><td><i>d</i><sub>safe</sub></td><td>65.0</td><td>m</td></tr>
+        <tr><td>SAM Radar Exclusion Radius</td><td><span class="grk">&rho;</span><sub>0</sub></td><td>110.0</td><td>m</td></tr>
+        <tr><td>EW Jammer Effective Radius</td><td><i>R</i><sub>jam</sub></td><td>125.0</td><td>m</td></tr>
+        <tr><td>Quadratic Drag Coefficient</td><td><i>c<sub>d</sub></i></td><td>0.0075</td><td>s/px</td></tr>
+        <tr><td>Actuator Saturation Bound</td><td><i>u</i><sub>max</sub></td><td>350.0</td><td>N</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="ieee-h2">B. Scenario Analyses and 4-Way Controller Benchmark</h2>
+  <p>A deterministic 10 s multi-agent benchmark under harmonic wind gusts and an active EW jammer window (<i>t</i> &isin; [3.5, 6.5] s) was executed across four controllers. Quantitative results (Table II) and dynamic trajectories (Fig. 2 and Fig. 3) verify the superiority of NDO-assisted STA-SMC:</p>
+
+  <!-- TABLE II -->
+  <div class="table-container">
+    <div class="table-title">TABLE II<br>Quantitative 10 s Benchmark Under Wind Gusts and EW Jamming</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Control Law</th>
+          <th>Mean ||<i>e</i>||</th>
+          <th>IAE (m&middot;s)</th>
+          <th>ISE (m<sup>2</sup>&middot;s)</th>
+          <th><i>I</i><sub>chat</sub></th>
+          <th><i>V</i>(10 s)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Linear PD</td><td>1.40 m</td><td>13.96</td><td>38.15</td><td>0.011</td><td>860.3</td></tr>
+        <tr><td>1st-SMC (sgn)</td><td>0.75 m</td><td>7.53</td><td>36.26</td><td>0.969</td><td>4.46</td></tr>
+        <tr><td>1st-SMC (tanh+NDO)</td><td>0.80 m</td><td>8.04</td><td>37.01</td><td>0.032</td><td>1.03</td></tr>
+        <tr><td><strong>STA-SMC + NDO</strong></td><td><strong>0.57 m</strong></td><td><strong>5.74</strong></td><td><strong>26.14</strong></td><td><strong>0.060</strong></td><td><strong>0.004</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ul class="ieee-list">
+    <li><i>Scenario 1 (Phase-Plane Reaching &amp; Sliding Dynamics):</i> Starting from dispersed offsets, trajectories execute a rapid reaching phase onto <i>s</i> = <i>e&#775;</i> + &lambda;<i>e</i> = 0 (Fig. 3a). Under STA-SMC, agents settle in 1.45 s and collapse <i>V</i>(10 s) to 0.004 without boundary bias.</li>
+    <li><i>Scenario 2 (SAM Vortex Evasion):</i> Toggling the vortex matrix (<span class="grk">&kappa;</span><sub>tan</sub> = 0.25) transforms radial repulsion deadlocks into smooth perimeter circumnavigation, keeping zero lethal radar penetrations.</li>
+    <li><i>Scenario 3 (EW Jammer &amp; Chatter Trade-Off):</i> Discontinuous sgn(<i>s</i>) yields high chattering (<i>I</i><sub>chat</sub> = 0.969, mean effort 240.4 N). Both tanh+NDO (<i>I</i><sub>chat</sub> = 0.032) and STA-SMC+NDO (<i>I</i><sub>chat</sub> = 0.060, effort 108.8 N) suppress chatter by &gt;93% while STA-SMC reduces IAE by 58.9% vs. PD.</li>
+  </ul>
+
+  <!-- FIGURE 2 (Performance Plots) -->
+  <div class="figure-container">
+    <div class="diagram-box">
+      <svg viewBox="0 0 462 132" style="width:100%; font-family:'Times New Roman', Times, serif;">
+        <!-- Subplot (a) Error convergence -->
+        <text x="118" y="12" font-size="8" text-anchor="middle" font-weight="bold">(a) Tracking Error Under EW Jammer (m)</text>
+        <line x1="34" y1="18" x2="34" y2="100" stroke="#000" stroke-width="0.8"/>
+        <line x1="34" y1="100" x2="218" y2="100" stroke="#000" stroke-width="0.8"/>
+        <text x="30" y="24" font-size="7.5" text-anchor="end">16</text>
+        <text x="30" y="54" font-size="7.5" text-anchor="end">8</text>
+        <text x="30" y="80" font-size="7.5" text-anchor="end">2</text>
+        <text x="30" y="102" font-size="7.5" text-anchor="end">0</text>
+        <text x="34" y="110" font-size="7" text-anchor="middle">0</text>
+        <text x="98" y="110" font-size="7" text-anchor="middle">3.5</text>
+        <text x="156" y="110" font-size="7" text-anchor="middle">6.5</text>
+        <text x="215" y="110" font-size="7" text-anchor="middle">10</text>
+        <text x="126" y="122" font-size="8" text-anchor="middle">Time (s)</text>
+
+        <rect x="98" y="18" width="58" height="82" fill="#eaeaea"/>
+        <text x="127" y="28" font-size="6.8" text-anchor="middle" font-style="italic">EW Jammer</text>
+
+        <!-- PD curve -->
+        <path d="M 34,23 Q 62,78 98,79 Q 127,48 156,56 Q 185,78 216,80" fill="none" stroke="#c00" stroke-width="1.1" stroke-dasharray="3,2"/>
+
+        <!-- tanh SMC curve -->
+        <path d="M 34,23 Q 62,84 98,90 L 156,88 Q 185,91 216,92" fill="none" stroke="#0055b3" stroke-width="1.1" stroke-dasharray="4,1.5"/>
+
+        <!-- STA-SMC curve -->
+        <path d="M 34,23 Q 56,90 88,96 L 156,95 Q 185,97 216,97" fill="none" stroke="#008833" stroke-width="1.5"/>
+
+        <!-- Clean non-overlapping Legend in upper-right -->
+        <rect x="148" y="18" width="71" height="31" fill="#ffffff" fill-opacity="0.92" stroke="#bbb" stroke-width="0.5"/>
+        <line x1="152" y1="25" x2="164" y2="25" stroke="#c00" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <text x="167" y="27" font-size="6.1" fill="#b00">PD (IAE=13.96)</text>
+        <line x1="152" y1="34" x2="164" y2="34" stroke="#0055b3" stroke-width="1.1" stroke-dasharray="4,1.5"/>
+        <text x="167" y="36" font-size="6.1" fill="#0055b3">tanh (IAE=8.04)</text>
+        <line x1="152" y1="43" x2="164" y2="43" stroke="#008833" stroke-width="1.5"/>
+        <text x="167" y="45" font-size="6.1" fill="#008833" font-weight="bold">STA (IAE=5.74)</text>
+
+        <!-- Subplot (b) Sliding Surface & Chattering -->
+        <text x="352" y="12" font-size="8" text-anchor="middle" font-weight="bold">(b) Control Smoothness &amp; Chattering</text>
+        <line x1="268" y1="18" x2="268" y2="100" stroke="#000" stroke-width="0.8"/>
+        <line x1="268" y1="59" x2="452" y2="59" stroke="#000" stroke-width="0.8"/>
+        <text x="263" y="42" font-size="7.5" text-anchor="end">+&phi;</text>
+        <text x="263" y="61" font-size="7.5" text-anchor="end">0</text>
+        <text x="263" y="80" font-size="7.5" text-anchor="end">&minus;&phi;</text>
+        <text x="268" y="110" font-size="7" text-anchor="middle">0</text>
+        <text x="360" y="110" font-size="7" text-anchor="middle">5.0</text>
+        <text x="449" y="110" font-size="7" text-anchor="middle">10</text>
+        <text x="360" y="122" font-size="8" text-anchor="middle">Time (s)</text>
+
+        <line x1="268" y1="41" x2="452" y2="41" stroke="#777" stroke-width="0.6" stroke-dasharray="2,2"/>
+        <line x1="268" y1="77" x2="452" y2="77" stroke="#777" stroke-width="0.6" stroke-dasharray="2,2"/>
+
+        <path d="M 268,22 L 315,59 L 321,39 L 327,79 L 333,40 L 339,78 L 345,41 L 351,77 L 357,40 L 363,78 L 369,42 L 375,76 L 450,59" fill="none" stroke="#666" stroke-width="0.8"/>
+        <text x="448" y="32" font-size="6.8" fill="#444" text-anchor="end">sgn(<tspan font-style="italic">s</tspan>) (<tspan font-style="italic">I</tspan><tspan baseline-shift="sub" font-size="5">chat</tspan> = 0.969)</text>
+
+        <path d="M 268,22 Q 298,55 322,59 L 450,59" fill="none" stroke="#008833" stroke-width="1.5"/>
+        <text x="448" y="92" font-size="6.8" fill="#008833" text-anchor="end" font-weight="bold">STA-SMC (<tspan font-style="italic">I</tspan><tspan baseline-shift="sub" font-size="5">chat</tspan> = 0.060)</text>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 2.</span> Dynamic simulation responses: (a) Average tracking error across PD, tanh-SMC, and STA-SMC+NDO; (b) Chattering attenuation relative to discontinuous switching.
+    </div>
+  </div>
+
+  <!-- FIGURE 3 (Phase Portrait & NDO Estimation) -->
+  <div class="figure-container">
+    <div class="diagram-box">
+      <svg viewBox="0 0 462 122" style="width:100%; font-family:'Times New Roman', Times, serif;">
+        <!-- Subplot (a) Phase Portrait -->
+        <text x="115" y="11" font-size="8" text-anchor="middle" font-weight="bold">(a) Phase Portrait (e&#8339; vs e&#775;&#8339;) &amp; Sliding Line</text>
+        <line x1="25" y1="62" x2="215" y2="62" stroke="#888" stroke-width="0.6"/>
+        <line x1="120" y1="16" x2="120" y2="108" stroke="#888" stroke-width="0.6"/>
+        <!-- Boundary Layer -->
+        <polygon points="40,18 200,98 200,108 40,28" fill="#fff4d4" opacity="0.85"/>
+        <!-- Sliding Manifold e_dot + lambda*e = 0 -->
+        <line x1="40" y1="23" x2="200" y2="103" stroke="#008833" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <!-- Reaching + Sliding STA-SMC -->
+        <path d="M 192,30 Q 178,78 158,82 L 120,62" fill="none" stroke="#0055b3" stroke-width="1.6"/>
+        <circle cx="192" cy="30" r="2.2" fill="#0055b3"/>
+        <circle cx="120" cy="62" r="2.4" fill="#008833"/>
+        <!-- PD Limit Orbit -->
+        <path d="M 192,30 Q 145,25 135,55 Q 152,85 112,72 Q 98,52 130,50" fill="none" stroke="#c00" stroke-width="1.0" stroke-dasharray="2,2"/>
+        <text x="212" y="58" font-size="6.8" text-anchor="end">e&#8339;</text>
+        <text x="124" y="23" font-size="6.8" text-anchor="start">e&#775;&#8339;</text>
+        <text x="30" y="111" font-size="6.5" fill="#008833">s = e&#775; + &lambda;e = 0</text>
+        <text x="184" y="23" font-size="6.5" fill="#0055b3" text-anchor="end">Reaching &rarr; Sliding</text>
+
+        <!-- Subplot (b) NDO Tracking -->
+        <text x="352" y="11" font-size="8" text-anchor="middle" font-weight="bold">(b) NDO Disturbance Estimation d&#770;(t)</text>
+        <line x1="265" y1="18" x2="265" y2="100" stroke="#000" stroke-width="0.8"/>
+        <line x1="265" y1="100" x2="450" y2="100" stroke="#000" stroke-width="0.8"/>
+        <text x="260" y="26" font-size="7" text-anchor="end">180</text>
+        <text x="260" y="64" font-size="7" text-anchor="end">90</text>
+        <text x="260" y="102" font-size="7" text-anchor="end">0</text>
+        <text x="357" y="114" font-size="7.5" text-anchor="middle">Time (s) &nbsp; [EW Burst 3.5&ndash;6.5 s]</text>
+        <!-- True Disturbance -->
+        <path d="M 265,78 Q 285,74 315,76 L 322,34 Q 342,26 365,38 L 372,77 Q 410,73 448,76" fill="none" stroke="#333" stroke-width="1.0" stroke-dasharray="2,1.5"/>
+        <!-- NDO Estimate -->
+        <path d="M 265,98 Q 278,77 315,77 L 325,36 Q 344,29 366,40 L 375,78 Q 410,74 448,77" fill="none" stroke="#7c3aed" stroke-width="1.4"/>
+        <text x="446" y="28" font-size="6.8" fill="#7c3aed" text-anchor="end" font-weight="bold">NDO ||<tspan font-style="italic">d&#770;</tspan>(<tspan font-style="italic">t</tspan>)|| (<tspan font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="5">obs</tspan>=4.5)</text>
+        <text x="446" y="38" font-size="6.6" fill="#333" text-anchor="end">True ||d(t)|| (Wind+EW)</text>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 3.</span> Nonlinear phase-plane and observer dynamics: (a) Reaching and sliding convergence onto the manifold with &plusmn;&phi; boundary band; (b) Online disturbance estimation by the NDO.
+    </div>
+  </div>
+
+  <!-- TABLE III -->
+  <div class="table-container">
+    <div class="table-title">TABLE III<br>Convergence Metrics Across Tactical Formations (STA-SMC + NDO)</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Formation Geometry</th>
+          <th>Settling Time (<i>t<sub>s</sub></i>)</th>
+          <th>Min. Clearance</th>
+          <th>Mean Effort</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Mode 1: Chevron Wedge</td><td>1.38 s</td><td>54.1 m</td><td>102.4 N</td></tr>
+        <tr><td>Mode 2: 360&deg; Surround Ring</td><td>1.45 s</td><td>50.6 m</td><td>108.8 N</td></tr>
+        <tr><td>Mode 3: Flank Escort Shield</td><td>1.42 s</td><td>56.3 m</td><td>104.9 N</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION V -->
+  <h1 class="ieee-h1">V. Discussion and Engineering Evaluation</h1>
+  <p>The comparative benchmarks clarify the fundamental structural trade-offs across linear, first-order, and second-order nonlinear swarm control laws. Under first-order tanh-SMC, the boundary layer thickness <span class="grk">&phi;</span> dictates the Pareto compromise between tracking precision and actuator smoothness, whereas the switching gain <i>K</i><sub>smc</sub> governs Lyapunov invariance against unknown environmental loads.</p>
+
+  <h2 class="ieee-h2">A. Parametric Sensitivity and Lyapunov Violation Sweep</h2>
+  <p>To quantify parametric sensitivity without observer feedforward, Table IV summarizes a controlled 10 s sweep across <span class="grk">&phi;</span> and <i>K</i><sub>smc</sub>. Tightening the boundary layer to <span class="grk">&phi;</span> = 2.0 px/s drives <i>V</i>(10 s) down to 0.2 and reduces IAE to 7.51 m&middot;s, but nearly doubles chattering relative to <span class="grk">&phi;</span> = 18.0 px/s. Widening <span class="grk">&phi;</span> to 38.0 px/s softens control transients (<i>I</i><sub>chat</sub> = 0.018) at the expense of degraded tracking (IAE = 9.65 m&middot;s) as the control law enters a predominantly linear proportional regime inside the strip.</p>
+  <p>Crucially, lowering <i>K</i><sub>smc</sub> to 30.0 px/s<sup>2</sup> (below the composite disturbance bound <i>D</i><sub>max</sub>) violates the Lyapunov reaching condition (23). As confirmed in Table IV, average tracking error escalates to 3.34 m (IAE = 33.43 m&middot;s) and <i>V</i>(10 s) surges to 504.4, exhibiting visible departure from the sliding manifold <i>s</i> = 0 in the live phase-plane plot.</p>
+
+  <!-- TABLE IV -->
+  <div class="table-container">
+    <div class="table-title">TABLE IV<br>Parametric Sensitivity and Lyapunov Violation Sweep (1st-SMC, No NDO)</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Configuration</th>
+          <th>Mean ||<i>e</i>||</th>
+          <th>IAE (m&middot;s)</th>
+          <th><i>I</i><sub>chat</sub></th>
+          <th><i>V</i>(10 s)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Tight Layer (<i>K</i><sub>smc</sub>=170, <span class="grk">&phi;</span>=2)</td><td>0.75 m</td><td>7.51</td><td>0.041</td><td>0.2</td></tr>
+        <tr><td>Nominal Layer (<i>K</i><sub>smc</sub>=170, <span class="grk">&phi;</span>=18)</td><td>0.85 m</td><td>8.49</td><td>0.025</td><td>16.7</td></tr>
+        <tr><td>Wide Layer (<i>K</i><sub>smc</sub>=170, <span class="grk">&phi;</span>=38)</td><td>0.97 m</td><td>9.65</td><td>0.018</td><td>67.1</td></tr>
+        <tr><td><strong>Gain Violation (<i>K</i><sub>smc</sub>=30 &lt; <i>D</i><sub>max</sub>)</strong></td><td><strong>3.34 m</strong></td><td><strong>33.43</strong></td><td><strong>0.007</strong></td><td><strong>504.4</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="ieee-h2">B. Super-Twisting Superiority and Embedded Complexity</h2>
+  <p>By compensating matched wind and EW perturbations online via the NDO (<i>L</i><sub>obs</sub> = 4.5 s<sup>&minus;1</sup>) and embedding discontinuous switching behind the integrator <i>z&#775;<sub>i</sub></i> = &minus;<i>k</i><sub>2</sub> sgn(<i>s<sub>i</sub></i>), STA-SMC resolves the boundary-layer accuracy compromise altogether. Mean tracking error drops to 0.57 m (<i>V</i>(10 s) = 0.004) with 1.45 s settling time, low actuator effort (108.8 N), and 93.8% lower chattering than discontinuous switching.</p>
+  <p>For onboard flight controllers (e.g., Pixhawk 6X / STM32H753 at 480 MHz running outer guidance at 50–100 Hz), each NDO + STA-SMC step evaluates strictly local neighbor sums within <i>R</i><sub>comm</sub>, square-root sign terms, and quadratic drag compensation. Total computational complexity scales linearly as <i>O</i>(<i>N</i> + <i>M</i>), executing in under 0.91 ms for 8 agents.</p>
+
+  <h2 class="ieee-h2">C. Practical Battlefield Deployment Considerations</h2>
+  <p>Field deployment of autonomous escort and kamikaze UAVs in contested airspace requires resilience against satellite navigation (GPS/GLONASS) denial and radio-frequency spoofing. Because the Laplacian consensus surface (13) depends solely on relative inter-agent error differences (<i>e<sub>i</sub></i> &minus; <i>e<sub>j</sub></i>), swarm geometry integrity can be sustained using Ultra-Wideband (UWB) peer ranging, optical flow, and visual-inertial odometry (VIO), while the NDO cancels unmodeled wind shear without conservative gain inflation.</p>
+
+  <!-- SECTION VI -->
+  <h1 class="ieee-h1">VI. Conclusion and Future Directions</h1>
+  <p>In this study, an advanced nonlinear multi-UAV formation control architecture was formulated, analyzed, and verified inside a real-time 60 Hz battlefield control laboratory. The framework integrates a graph-Laplacian sliding mode consensus manifold, quadratic drag feedback linearization, a Nonlinear Disturbance Observer (NDO), second-order Super-Twisting Sliding Mode Control (STA-SMC), and vortex-augmented Artificial Potential Fields. Interactive phase-plane visualization, parametric stability sweeps, and 10 s benchmarks confirmed that STA-SMC + NDO achieves the lowest IAE (5.74 m&middot;s) and ISE (26.14 m<sup>2</sup>&middot;s) across all tested laws while suppressing chattering by 93.8%.</p>
+  <p>Future research directions encompass: (i) extending the planar dynamics to full 6-DOF Euler-Lagrange quadrotor attitude-position coupling with rotor gyroscopic moments, (ii) formulating fixed-time nonsingular terminal sliding mode surfaces for prescribed-time convergence independent of initial conditions, and (iii) executing physical STM32H7/PX4 Hardware-in-the-Loop (HIL) swarm trials over wireless ad-hoc mesh networks.</p>
+
+  <!-- ACKNOWLEDGMENT (Heading 5 per IEEE Template) -->
+  <h1 class="ieee-h1">Acknowledgment</h1>
+  <p class="no-indent">The authors gratefully acknowledge the institutional facilities, technical assistance, and laboratory resources provided by Zonguldak Bülent Ecevit University, Department of Electrical and Electronics Engineering.</p>
+
+  <!-- REFERENCES (14 Complete IEEE Standard Citations) -->
+  <h1 class="ieee-h1">References</h1>
+  <div class="reference-item">[1] J.-J. E. Slotine and W. Li, <i>Applied Nonlinear Control</i>. Englewood Cliffs, NJ, USA: Prentice-Hall, 1991.</div>
+  <div class="reference-item">[2] V. I. Utkin, <i>Sliding Modes in Control and Optimization</i>. Berlin, Germany: Springer-Verlag, 1992.</div>
+  <div class="reference-item">[3] O. Khatib, “Real-time obstacle avoidance for manipulators and mobile robots,” <i>Int. J. Robot. Res.</i>, vol. 5, no. 1, pp. 90–98, Spring 1986.</div>
+  <div class="reference-item">[4] W. Ren and R. W. Beard, <i>Distributed Consensus in Multi-Vehicle Cooperative Control</i>. London, U.K.: Springer-Verlag, 2008.</div>
+  <div class="reference-item">[5] Y. Kuriki and T. Namerikawa, “Consensus-based cooperative formation control with obstacle avoidance for multi-agent systems,” in <i>Proc. IEEE Conf. Decision Control (CDC)</i>, Los Angeles, CA, USA, Dec. 2014, pp. 2068–2073.</div>
+  <div class="reference-item">[6] H. Liu, T. Ma, F. L. Lewis, and Y. Wan, “Robust formation control for multiple quadrotors with external disturbances using sliding mode control,” <i>IEEE Trans. Ind. Electron.</i>, vol. 67, no. 10, pp. 8637–8646, Oct. 2020.</div>
+  <div class="reference-item">[7] R. Olfati-Saber and R. M. Murray, “Consensus problems in networks of agents with switching topology and time-delays,” <i>IEEE Trans. Autom. Control</i>, vol. 49, no. 9, pp. 1520–1533, Sept. 2004.</div>
+  <div class="reference-item">[8] H. K. Khalil, <i>Nonlinear Systems</i>, 3rd ed. Upper Saddle River, NJ, USA: Prentice-Hall, 2002.</div>
+  <div class="reference-item">[9] Y. Shtessel, C. Edwards, L. Fridman, and A. Levant, <i>Sliding Mode Control and Observation</i>. New York, NY, USA: Birkhäuser, 2014.</div>
+  <div class="reference-item">[10] R. W. Beard and T. W. McLain, <i>Small Unmanned Aircraft: Theory and Practice</i>. Princeton, NJ, USA: Princeton Univ. Press, 2012.</div>
+  <div class="reference-item">[11] A. Altan and R. Hacıoğlu, “Model predictive control of a three-axis gimbal system mounted on an unmanned aerial vehicle,” <i>Aerosp. Sci. Technol.</i>, vol. 99, p. 105747, Apr. 2020.</div>
+  <div class="reference-item">[12] H. Su, X. Wang, and Z. Lin, “Flocking of multi-agents with a virtual leader,” <i>IEEE Trans. Autom. Control</i>, vol. 54, no. 2, pp. 293–307, Feb. 2009.</div>
+  <div class="reference-item">[13] X. Dong, Y. Zhou, Z. Ren, and Y. Zhong, “Time-varying formation tracking for second-order multi-agent systems subjected to switching topologies and disturbances,” <i>IEEE Trans. Cybern.</i>, vol. 47, no. 10, pp. 3448–3458, Oct. 2017.</div>
+  <div class="reference-item">[14] F. Chen, R. Jiang, K. Zhang, B. Jiang, and F. Tao, “Robust backstepping sliding mode control and obstacle avoidance for a quadrotor UAV,” <i>IEEE Trans. Ind. Electron.</i>, vol. 67, no. 11, pp. 9831–9840, Nov. 2020.</div>
+
+</div>
+
+</body>
+</html>

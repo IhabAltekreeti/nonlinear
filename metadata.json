@@ -1,0 +1,6 @@
+{
+  "name": "OPERASYON: UKRAYNA CEPHESİ - FPV SÜRÜ İHA KOMUTA VE DOĞRUSAL OLMAYAN KONTROL SİSTEMİ",
+  "description": "2D Taktiksel Muharebe Alanı Simülatörü ve FPV Kamikaze Sürü İHA Doğrusal Olmayan Kayan Kipli Kontrol (SMC) & APF Sistemi",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
